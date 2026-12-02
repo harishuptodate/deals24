@@ -8,6 +8,8 @@ import { invalidateDealCaches } from '../services/redisClient';
 import type { TelegramInboundMessage } from '../services/telegramTypes';
 import { SearchCursorError } from '../utils/dealSearch';
 import { hasAmazonLinks } from '../services/telegramMessageFilters';
+import { recordWebhookMessageReceived } from '../services/webhookWatchdog';
+import { recordRecoveryWebhookReceipt } from '../services/webhookRecovery';
 
 type TelegramWebhookRequest = Request<
 	unknown,
@@ -87,6 +89,9 @@ export const handleTelegramWebhook = async (req: TelegramWebhookRequest, res: Re
 		if (!message) {
 			return;
 		}
+
+		recordWebhookMessageReceived();
+		recordRecoveryWebhookReceipt();
 
 		void runWithLogContext(
 			{

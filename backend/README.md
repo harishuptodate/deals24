@@ -103,6 +103,38 @@ If the Brevo variables are absent, subscriptions can still be managed but no ema
 
 ## Bot Functionality
 
+### Webhook silence email alerts
+
+Production can reuse Brevo to alert when no `message` or `channel_post` reaches the webhook. Configure these backend environment variables in Coolify (or the Compose environment), alongside the existing Brevo credentials:
+
+```env
+WEBHOOK_ALERT_EMAIL=your-alert-address@example.com
+WEBHOOK_SILENCE_MINUTES=60
+WEBHOOK_ALERT_COOLDOWN_MINUTES=360
+```
+
+Redeploy once to enable monitoring. Leaving `WEBHOOK_ALERT_EMAIL` blank disables it. Checks run every minute; the first alert is eligible after 60 minutes, including when no message has arrived since startup. During continuing silence, reminders wait six hours after successful email delivery. Failed email attempts retry after five minutes with a ten-second request timeout. Any incoming message resets the silence window, even if ingestion later filters or rejects it. This monitors webhook receipt, not successful deal processing.
+
+A quiet channel can trigger the same silence email; silence does not prove a Telegram outage. Silence-email timers and cooldowns are per process and reset on restart, so this assumes a single backend instance. A separate external monitor is needed for complete backend/VPS outages.
+
+### Automatic webhook recovery
+
+In production, `WEBHOOK_AUTO_RECOVERY_ENABLED=true` (default) checks Telegram `getWebhookInfo` every minute using `TELEGRAM_BOT_TOKEN` and `WEBHOOK_URL`. Recovery runs even when Brevo is unavailable or silence emails are disabled. A missing/wrong registered URL is repaired immediately on the next check. A positive backlog must stop draining across checks, with no recent incoming messages, before repair starts (normally about four minutes from the last receipt). Old error messages or silence with zero pending updates never trigger recovery.
+
+The first action is `setWebhook` with `drop_pending_updates=false`. If delivery remains stuck for five more minutes, a Coolify fallback can request redeployment. Add these backend variables to enable that fallback:
+
+```env
+WEBHOOK_AUTO_RECOVERY_ENABLED=true
+COOLIFY_TOKEN=your-deploy-only-token
+COOLIFY_DEPLOY_WEBHOOK=https://your-coolify-domain/api/v1/deploy?uuid=your-backend-uuid&force=false
+```
+
+Use the backend's authenticated deploy webhook and a deploy-only token scoped to that resource. Coolify API access and its IP allowlist must allow the backend. MongoDB atomically claims cooldowns before actions: webhook re-registration at most every 15 minutes, redeploy requests at most every six hours, including failed/ambiguous requests. These claims survive restarts and prevent deploy loops. If MongoDB or Telegram diagnostics fail, no blind redeploy is attempted. Failed diagnostic checks log at most once every five minutes. API requests time out after ten seconds and tokens are not included in recovery logs.
+
+Recovery actions and failures email `WEBHOOK_ALERT_EMAIL` using Brevo when configured; email failures do not block recovery. A running monitor reports resumed delivery only after a new receipt and an empty backlog. If the backlog clears without a receipt it reports configuration restored, without claiming confirmed delivery. Incident tracking resets on restart; the persisted action cooldowns remain. A Coolify accepted request means deployment was requested, not that deployment or webhook delivery succeeded. Review Coolify deployments if delivery remains stuck. Set `WEBHOOK_AUTO_RECOVERY_ENABLED=false` to disable automatic actions while keeping silence emails.
+
+This recovery change leaves deal processing and the existing five-minute age filter unchanged. Pending updates are preserved at Telegram, but recovered older deals are still subject to that filter.
+
 The bot automatically filters messages based on the following criteria:
 - Messages older than 5 minutes are ignored
 - Low-context messages (too short or generic) are filtered
