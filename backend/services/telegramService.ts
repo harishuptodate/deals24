@@ -410,7 +410,8 @@ async function saveMessageAttempt(message: TelegramInboundMessage, options: Save
         }, sourceKey).catch((error) => {
           console.error('Error processing deal alerts:', error);
         });
-        console.log('Updated existing product price history:', String(updatedMessage._id));
+        const appUrl = (process.env.PUBLIC_APP_URL || 'https://deals24.vercel.app').replace(/\/$/, '');
+        console.log('Updated existing product price history:', `${appUrl}/deal/${updatedMessage._id}`);
         return updatedMessage;
       } catch (error) {
         await DealPriceObservation.deleteOne({ sourceKey });

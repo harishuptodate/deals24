@@ -73,6 +73,8 @@ function LogValue({ value, inline = false, horizontal = false, onCopy }: { value
 
 function LogEntryDetails({ entry, defaults, originals, onCopy }: { entry: AdminLogEntry; defaults?: HistoryDefaults; originals?: AdminLogEntry[]; onCopy: (label: string, value: string) => void }) {
 	const message = parseMessage(entry.message);
+	const eventLabel = entry.event ? formatLabel(entry.event) : '';
+	const repeatsMessage = eventLabel.replace(/[\W_]/g, '').toLowerCase() === entry.message.replace(/[\W_]/g, '').toLowerCase();
 	const context = { ...entry.context };
 	if (defaults?.source) {
 		if (context.source === defaults.source) delete context.source;
@@ -95,7 +97,7 @@ function LogEntryDetails({ entry, defaults, originals, onCopy }: { entry: AdminL
 					{defaults && entry.service !== defaults.service ? <span className="mr-2 text-xs text-[var(--log-muted)]">{entry.service || 'App'}</span> : null}
 					{message.heading ? <span className="mr-1 text-sm text-[var(--log-muted)]">{message.heading}:</span> : null}
 					<LogValue value={message.body} inline={typeof message.body === 'string'} onCopy={onCopy} />
-					{entry.event ? <> <span className="text-xs text-[var(--log-muted)]">{formatLabel(entry.event)}</span></> : null}
+					{eventLabel && !repeatsMessage ? <> <span className="text-xs text-[var(--log-muted)]">{eventLabel}</span></> : null}
 					{Object.keys(inlineDetails).length > 0 ? <LogValue value={inlineDetails} inline onCopy={onCopy} /> : null}
 				</div>
 				<div className="log-entry-actions ms-auto flex min-w-0 max-w-full items-center justify-end gap-2">
