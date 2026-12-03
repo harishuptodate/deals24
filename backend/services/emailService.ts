@@ -104,21 +104,6 @@ export function isEmailDeliveryConfigured(): boolean {
   return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL);
 }
 
-export async function sendWebhookSilenceEmail(input: {
-  to: string;
-  lastReceivedAt: number | null;
-  monitoringSince: number;
-  silenceMinutes: number;
-}): Promise<string> {
-  if (!isEmailDeliveryConfigured()) throw new Error('Brevo email delivery is not configured');
-
-  const receipt = input.lastReceivedAt === null
-    ? 'No Telegram messages received since this backend process started.'
-    : `Last Telegram message received: ${new Date(input.lastReceivedAt).toISOString()}`;
-  return sendOperationalEmail(input.to, 'Deals24: Telegram webhook messages have stopped arriving',
-    `No Telegram messages have reached the backend webhook for at least ${input.silenceMinutes} minutes.\n\n${receipt}\nMonitoring since: ${new Date(input.monitoringSince).toISOString()}\n\nThis detects missing incoming messages, including messages later filtered out. A quiet source channel can also trigger this alert; it does not confirm a Telegram outage.\n\nAutomatic webhook recovery runs separately when enabled. Check Telegram getWebhookInfo and Coolify proxy/runtime logs if delivery remains stuck.`);
-}
-
 export async function sendOperationalEmail(to: string, subject: string, textContent: string): Promise<string> {
   if (!isEmailDeliveryConfigured()) throw new Error('Brevo email delivery is not configured');
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {

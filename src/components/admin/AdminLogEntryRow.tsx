@@ -132,6 +132,9 @@ export default function AdminLogEntryRow({ entry, entries, status, summary, tele
 	const LevelIcon = level.icon;
 	const message = parseMessage(summary || entry.message);
 	const preview = (message.heading || (typeof message.body === 'string' ? message.body : entry.message)).split(/\r?\n/)[0];
+	const dealUrl = [...(entries || [entry])].reverse()
+		.map((event) => event.message.match(/https?:\/\/[^\s"<>]+\/deal\/[^\s"<>]+/)?.[0])
+		.find(Boolean);
 	const telegramId = groupedTelegramId || getTelegramIdentity(entry)?.id || '';
 	const date = new Date(entry.timestamp);
 	const validDate = !Number.isNaN(date.getTime());
@@ -151,7 +154,7 @@ export default function AdminLogEntryRow({ entry, entries, status, summary, tele
 			<li className="log-entry [-webkit-touch-callout:none] border-b border-[var(--log-border)] last:border-b-0 [--log-level-color:var(--log-info)] [--log-level-bg:var(--log-info-bg)] data-[level=warn]:[--log-level-color:var(--log-warn)] data-[level=warn]:[--log-level-bg:var(--log-warn-bg)] data-[level=error]:[--log-level-color:var(--log-error)] data-[level=error]:[--log-level-bg:var(--log-error-bg)] data-[level=debug]:[--log-level-color:var(--log-debug)] data-[level=debug]:[--log-level-bg:var(--log-debug-bg)]" data-level={entry.level}>
 				<div className="log-entry-summary flex items-center pr-1.5 hover:bg-[var(--log-primary-soft)] data-[open=true]:bg-[var(--log-primary-soft)] [@container(min-width:43.75rem)]:pr-3 [@container(max-width:18rem)]:flex-wrap" data-open={isOpen}>
 					<CollapsibleTrigger asChild>
-						<button type="button" className="log-entry-trigger grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[0.875rem_minmax(0,1fr)] gap-x-2 gap-y-[0.1875rem] px-2.5 py-1.5 text-start [scroll-margin-block:6rem] focus-visible:!outline-offset-[-3px] [@container(min-width:43.75rem)]:min-h-11 [@container(min-width:43.75rem)]:grid-cols-[0.875rem_3.75rem_5.5rem_6.5rem_minmax(0,1fr)] [@container(min-width:43.75rem)]:items-center [@container(min-width:43.75rem)]:px-3 [@container(max-width:18rem)]:basis-full" aria-label={entries ? `Telegram message ${telegramId}: ${status}. ${entries.length} events. ${preview.slice(0, 100)}` : `Full log: ${preview.slice(0, 100)}`} aria-describedby={metadataId}>
+						<button type="button" className={cn(dealUrl && "!flex-initial !pr-0", "log-entry-trigger grid min-h-[3.75rem] min-w-0 flex-1 grid-cols-[0.875rem_minmax(0,1fr)] gap-x-2 gap-y-[0.1875rem] px-2.5 py-1.5 text-start [scroll-margin-block:6rem] focus-visible:!outline-offset-[-3px] [@container(min-width:43.75rem)]:min-h-11 [@container(min-width:43.75rem)]:grid-cols-[0.875rem_3.75rem_5.5rem_6.5rem_minmax(0,1fr)] [@container(min-width:43.75rem)]:items-center [@container(min-width:43.75rem)]:px-3 [@container(max-width:18rem)]:basis-full")} aria-label={entries ? `Telegram message ${telegramId}: ${status}. ${entries.length} events. ${preview.slice(0, 100)}` : `Full log: ${preview.slice(0, 100)}`} aria-describedby={metadataId}>
 							<ChevronRight aria-hidden="true" className={cn('log-entry-chevron row-span-2 self-center text-[var(--log-muted)] transition-transform motion-reduce:transition-none [transition-duration:160ms] [transition-timing-function:ease] [@container(min-width:43.75rem)]:row-auto h-3.5 w-3.5', isOpen && 'rotate-90')} />
 							<span id={metadataId} className="log-entry-meta flex min-w-0 items-center gap-1 [@container(min-width:43.75rem)]:contents [@container(max-width:18rem)]:flex-wrap">
 								<span className="log-level inline-flex shrink-0 items-center gap-1 rounded-[0.3125rem] bg-[var(--log-level-bg)] px-[0.3125rem] py-[0.0625rem] text-xs font-semibold leading-normal text-[var(--log-level-color)] [@container(min-width:43.75rem)]:justify-self-start">
@@ -163,9 +166,14 @@ export default function AdminLogEntryRow({ entry, entries, status, summary, tele
 								<span className="log-summary-date whitespace-nowrap text-[10px] leading-normal text-[var(--log-muted)] [@container(min-width:43.75rem)]:hidden" title={fullTimestamp}>{validDate ? date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}</span>
 								<span className="log-entry-service hidden text-xs leading-normal text-[var(--log-muted)] truncate [@container(min-width:43.75rem)]:block" title={entry.service || 'App'}>{entry.service || 'App'}</span>
 							</span>
-							<span className="log-entry-preview line-clamp-1 [overflow-wrap:anywhere] text-sm leading-normal text-[var(--log-ink)]">{status ? <span className="mr-2 font-semibold text-[var(--log-level-color)]">{status}</span> : null}{preview.replace(/\s+/g, ' ').trim() || 'Empty message'}</span>
+							<span className="log-entry-preview [overflow-wrap:anywhere] text-sm leading-normal text-[var(--log-ink)]">{status ? <span className="mr-2 font-semibold text-[var(--log-level-color)]">{status}</span> : null}{dealUrl ? `${preview.replace(/\s+/g, ' ').trim().replace(/:\s*$/, '') || 'Empty message'}:` : preview.replace(/\s+/g, ' ').trim() || 'Empty message'}</span>
 						</button>
 					</CollapsibleTrigger>
+					{dealUrl ? (
+						<a href={dealUrl} target="_blank" rel="noopener noreferrer" title={dealUrl} className="log-summary-url ml-1 min-w-12 flex-1 truncate rounded-sm text-sm text-[var(--log-primary)] underline decoration-current/40 underline-offset-2 hover:decoration-current focus-visible:!outline-offset-[-2px]">
+							{dealUrl}
+						</a>
+					) : null}
 					{entries ? <Button variant="ghost" size="sm" aria-label="Copy history" title="Copy history" className={cn(adminLogButtonClassName, "logs-history-copy hidden shrink-0 px-2 [@container(min-width:43.75rem)]:inline-flex")} onClick={() => onCopy('Message history', JSON.stringify(entries, null, 2))}><Copy aria-hidden="true" className="h-3.5 w-3.5" /></Button> : null}
 					{telegramId ? (
 						<button

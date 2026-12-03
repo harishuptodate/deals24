@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renderDealAlertEmail, renderMagicLoginEmail, sendWebhookSilenceEmail } from './emailService';
+import { renderDealAlertEmail, renderMagicLoginEmail, sendOperationalEmail } from './emailService';
 
-test('sends webhook silence diagnostics to the configured recipient without a live email request', async () => {
+test('sends a recovery confirmation to the configured recipient without a live email request', async () => {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.BREVO_API_KEY;
   const originalSender = process.env.BREVO_SENDER_EMAIL;
@@ -14,19 +14,15 @@ test('sends webhook silence diagnostics to the configured recipient without a li
       assert.ok(init.signal);
       const body = JSON.parse(String(init.body));
       assert.deepEqual(body.to, [{ email: 'operator@example.com' }]);
-      assert.match(body.textContent, /at least 60 minutes/);
-      assert.match(body.textContent, /No Telegram messages received since/);
-      assert.match(body.textContent, /does not confirm a Telegram outage/);
+      assert.equal(body.subject, 'Deals24: Telegram webhook recovered');
+      assert.equal(body.textContent, 'Incoming messages received and Telegram backlog cleared.');
       return new Response(JSON.stringify({ messageId: 'test-message' }), { status: 201 });
     };
-    assert.equal(await sendWebhookSilenceEmail({
-      to: 'operator@example.com', lastReceivedAt: null, monitoringSince: 0, silenceMinutes: 60,
-    }), 'test-message');
+    assert.equal(await sendOperationalEmail('operator@example.com', 'Deals24: Telegram webhook recovered',
+      'Incoming messages received and Telegram backlog cleared.'), 'test-message');
 
     globalThis.fetch = async () => new Response(JSON.stringify({ message: 'Rate limited' }), { status: 429 });
-    await assert.rejects(sendWebhookSilenceEmail({
-      to: 'operator@example.com', lastReceivedAt: 0, monitoringSince: 0, silenceMinutes: 60,
-    }), /Rate limited/);
+    await assert.rejects(sendOperationalEmail('operator@example.com', 'Recovered', 'Delivery resumed.'), /Rate limited/);
   } finally {
     globalThis.fetch = originalFetch;
     if (originalKey === undefined) delete process.env.BREVO_API_KEY;

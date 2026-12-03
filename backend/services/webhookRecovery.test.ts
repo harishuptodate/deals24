@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { claimWebhookRecovery, createWebhookRecovery, requestCoolifyRedeploy, telegramWebhookRequest, type WebhookInfo } from './webhookRecovery';
+import { claimWebhookRecovery, createRecoveryIncidentStore, createWebhookRecovery, requestCoolifyRedeploy, telegramWebhookRequest, type WebhookInfo } from './webhookRecovery';
 import WebhookRecovery from '../models/WebhookRecovery';
 
 const MINUTE = 60_000;
@@ -15,6 +15,7 @@ function fixture() {
   const actions: string[] = [];
   const emails: string[] = [];
   const cooldowns = new Map<string, number>();
+  let incident: { startedAt: number; action: 'register' | 'redeploy' } | null = null;
   const make = () => createWebhookRecovery({
     webhookUrl: URL, now: () => time,
     getInfo: async () => {
@@ -26,6 +27,11 @@ function fixture() {
       if (registerFails) throw new Error('Registration failed');
     },
     redeploy: async () => { actions.push('redeploy'); },
+    incidents: {
+      load: async () => incident && { ...incident },
+      save: async (startedAt, action) => { incident = { startedAt: incident?.startedAt ?? startedAt, action }; },
+      clear: async (startedAt) => { if (incident?.startedAt === startedAt) incident = null; },
+    },
     claim: async (action, duration) => {
       if (time < (cooldowns.get(action) ?? 0)) return false;
       cooldowns.set(action, time + duration);
@@ -43,6 +49,7 @@ function fixture() {
     failRegistration: () => { registerFails = true; },
     failInfo: () => { infoFails = true; },
     failEmail: () => { emailFails = true; },
+    restoreEmail: () => { emailFails = false; },
   };
 }
 
@@ -51,6 +58,7 @@ test('quiet channels and historical Telegram errors never cause recovery', async
   f.info({ last_error_date: 1, last_error_message: 'Old TLS failure' });
   for (const minute of [1, 60, 360]) { f.at(minute); await f.recovery.check(); }
   assert.deepEqual(f.actions, []);
+  assert.deepEqual(f.emails, []);
 });
 
 test('missing webhook is repaired immediately; an empty backlog is not claimed as confirmed delivery', async () => {
@@ -61,8 +69,13 @@ test('missing webhook is repaired immediately; an empty backlog is not claimed a
   f.info({ url: URL });
   f.at(1);
   await f.recovery.check();
-  assert.match(f.emails.at(-1), /Waiting for an incoming message/);
+  assert.deepEqual(f.emails, []);
   assert.deepEqual(f.actions, ['register']);
+  f.at(2); f.recovery.recordMessage(); await f.recovery.check();
+  assert.equal(f.emails.length, 1);
+  assert.match(f.emails[0], /delivery recovered/);
+  f.at(3); await f.recovery.check();
+  assert.equal(f.emails.length, 1);
 });
 
 test('a stuck backlog triggers registration first, then redeploy after five minutes', async () => {
@@ -78,6 +91,7 @@ test('a stuck backlog triggers registration first, then redeploy after five minu
   assert.deepEqual(f.actions, ['register', 'redeploy']);
   f.at(10); await f.recovery.check();
   assert.deepEqual(f.actions, ['register', 'redeploy']);
+  assert.deepEqual(f.emails, []);
 });
 
 test('incoming messages and draining backlog prevent needless redeployment', async () => {
@@ -87,9 +101,12 @@ test('incoming messages and draining backlog prevent needless redeployment', asy
   f.at(4); await f.recovery.check();
   assert.deepEqual(f.actions, ['register']);
   f.at(5); f.recovery.recordMessage();
+  f.info({ pending_update_count: 5 });
+  await f.recovery.check();
+  assert.equal(f.emails.length, 0);
   f.info({ pending_update_count: 0 });
   await f.recovery.check();
-  assert.match(f.emails.at(-1), /Delivery resumed/);
+  assert.match(f.emails.at(-1), /delivery recovered/);
   f.at(10); await f.recovery.check();
   assert.deepEqual(f.actions, ['register']);
 });
@@ -123,12 +140,71 @@ test('shared cooldown prevents a second redeploy after constructing a new monito
   assert.equal(f.actions.filter((a) => a === 'redeploy').length, 1);
 });
 
-test('registration and email failures do not prevent the guarded redeploy fallback', async () => {
+test('registration failures do not prevent fallback and action attempts never send emails', async () => {
   const f = fixture();
   f.failRegistration(); f.failEmail(); f.info({ url: '' });
   await f.recovery.check();
   f.at(5); await f.recovery.check();
   assert.deepEqual(f.actions, ['register', 'redeploy']);
+  assert.deepEqual(f.emails, []);
+});
+
+test('recovery confirmation survives redeployment but startup and an empty backlog alone do not send it', async () => {
+  const f = fixture();
+  f.info({ url: '' });
+  await f.recovery.check();
+  f.at(5); await f.recovery.check();
+  assert.deepEqual(f.actions, ['register', 'redeploy']);
+  const restarted = f.make();
+  f.info({ url: URL, pending_update_count: 0 });
+  f.at(6); await restarted.check();
+  assert.equal(f.emails.length, 0);
+  f.at(7); restarted.recordMessage(); await restarted.check();
+  assert.equal(f.emails.length, 1);
+  assert.match(f.emails[0], /Coolify redeployment/);
+  const anotherRestart = f.make();
+  f.at(8); anotherRestart.recordMessage(); await anotherRestart.check();
+  assert.equal(f.emails.length, 1);
+});
+
+test('healthy receipts without a recovery incident never send a confirmation', async () => {
+  const f = fixture();
+  f.at(60); f.recovery.recordMessage(); await f.recovery.check();
+  assert.deepEqual(f.emails, []);
+});
+
+test('failed confirmation emails retry after five minutes and clear the incident only after success', async () => {
+  const f = fixture();
+  f.info({ url: '' }); await f.recovery.check();
+  f.info({ url: URL }); f.at(1); f.recovery.recordMessage();
+  f.failEmail(); await f.recovery.check();
+  assert.equal(f.emails.length, 0);
+  f.restoreEmail();
+  const restarted = f.make();
+  f.at(2); restarted.recordMessage(); await restarted.check();
+  assert.equal(f.emails.length, 0);
+  f.at(6); await restarted.check();
+  assert.equal(f.emails.length, 1);
+  f.at(12); await restarted.check();
+  assert.equal(f.emails.length, 1);
+});
+
+test('incident store preserves the original incident time and clears only that incident', async (t) => {
+  const writes: unknown[][] = [];
+  const deletes: unknown[][] = [];
+  t.mock.method(WebhookRecovery, 'updateOne', async (...args: unknown[]) => { writes.push(args); return {}; });
+  t.mock.method(WebhookRecovery, 'deleteOne', async (...args: unknown[]) => { deletes.push(args); return {}; });
+  t.mock.method(WebhookRecovery, 'findById', () => ({ lean: async () => ({ startedAt: new Date(1000), action: 'redeploy' }) }));
+  const store = createRecoveryIncidentStore('telegram:123:incident');
+  assert.deepEqual(await store.load(), { startedAt: 1000, action: 'redeploy' });
+  await store.save(1000, 'redeploy');
+  assert.deepEqual(writes[0], [
+    { _id: 'telegram:123:incident' },
+    { $setOnInsert: { startedAt: new Date(1000) }, $set: { action: 'redeploy' } },
+    { upsert: true },
+  ]);
+  await store.clear(1000);
+  assert.deepEqual(deletes[0], [{ _id: 'telegram:123:incident', startedAt: new Date(1000) }]);
 });
 
 test('Telegram diagnostic API failures never trigger blind redeployment', async () => {
@@ -170,6 +246,7 @@ test('a database failure prevents recovery actions and overlapping checks do not
     register: async () => { actions++; },
     redeploy: async () => { actions++; },
     claim: async () => { throw new Error('MongoDB unavailable'); },
+    incidents: { load: async () => null, save: async () => {}, clear: async () => {} },
     notify: async () => {},
   });
   const first = recovery.check();

@@ -17,7 +17,6 @@ import { installConsoleLogger, runWithLogContext } from './services/logger';
 import { saveMessage } from './services/telegramService';
 import type { TelegramInboundMessage } from './services/telegramTypes';
 import { seedLegacyBlacklist } from './services/blacklistService';
-import { startWebhookWatchdog } from './services/webhookWatchdog';
 import { startWebhookRecovery } from './services/webhookRecovery';
 
 installConsoleLogger();
@@ -75,7 +74,6 @@ mongoose.connect(process.env.MONGODB_URI)
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
       startFlushLoop();
-      startWebhookWatchdog();
       startWebhookRecovery();
 
     });

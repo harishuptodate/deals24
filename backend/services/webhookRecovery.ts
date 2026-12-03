@@ -9,27 +9,33 @@ export type WebhookInfo = {
   last_error_message?: string;
 };
 type RecoveryAction = 'register' | 'redeploy';
+type RecoveryIncident = { startedAt: number; action: RecoveryAction };
+type IncidentStore = {
+  load: () => Promise<RecoveryIncident | null>;
+  save: (startedAt: number, action: RecoveryAction) => Promise<unknown>;
+  clear: (startedAt: number) => Promise<unknown>;
+};
 
 export function createWebhookRecovery(options: {
   webhookUrl: string;
   getInfo: () => Promise<WebhookInfo>;
   register: () => Promise<unknown>;
   redeploy?: () => Promise<unknown>;
-  claim: (action: RecoveryAction, cooldownMs: number) => Promise<boolean>;
+  claim: (action: RecoveryAction | 'notify', cooldownMs: number) => Promise<boolean>;
+  incidents: IncidentStore;
   notify: (message: string) => Promise<unknown>;
   now?: () => number;
 }) {
   const now = options.now || Date.now;
-  let lastReceivedAt = now();
+  const monitoringSince = now();
+  let lastReceivedAt: number | null = null;
   let previousPending = 0;
   let stalledSince: number | null = null;
   let repairAt: number | null = null;
   let checking = false;
 
-  async function notify(message: string) {
+  function log(message: string) {
     console.warn('Telegram webhook recovery:', message);
-    try { await options.notify(message); }
-    catch { console.error('Webhook recovery email failed. Recovery monitoring will continue.'); }
   }
 
   return {
@@ -39,10 +45,12 @@ export function createWebhookRecovery(options: {
       checking = true;
       try {
         const info = await options.getInfo();
+        const incident = await options.incidents.load();
+        if (repairAt === null && incident) repairAt = incident.startedAt;
         const checkedAt = now();
         const wrongUrl = info.url !== options.webhookUrl;
         const pending = info.pending_update_count;
-        if (pending === 0 || pending < previousPending || checkedAt - lastReceivedAt < 2 * MINUTE) {
+        if (pending === 0 || pending < previousPending || checkedAt - (lastReceivedAt ?? monitoringSince) < 2 * MINUTE) {
           stalledSince = null;
         } else if (stalledSince === null) {
           stalledSince = checkedAt;
@@ -51,12 +59,15 @@ export function createWebhookRecovery(options: {
         const stuck = wrongUrl || (stalledSince !== null && checkedAt - stalledSince >= 2 * MINUTE);
 
         if (!stuck) {
-          if (repairAt !== null && !wrongUrl && pending === 0) {
-            const received = lastReceivedAt > repairAt;
-            repairAt = null;
-            await notify(received
-              ? 'Delivery resumed after webhook recovery; incoming messages received and backlog cleared.'
-              : 'Webhook configuration restored and backlog empty. Waiting for an incoming message to confirm delivery.');
+          if (incident && !wrongUrl && pending === 0 && lastReceivedAt !== null
+            && lastReceivedAt > incident.startedAt && await options.claim('notify', 5 * MINUTE)) {
+            try {
+              await options.notify(`Telegram webhook delivery recovered.\n\nIncident detected: ${new Date(incident.startedAt).toISOString()}\nRecovery action attempted: ${incident.action === 'redeploy' ? 'Coolify redeployment' : 'webhook re-registration'}.\nDelivery resumed: ${new Date(lastReceivedAt).toISOString()}\nIncoming messages received and Telegram backlog cleared.`);
+              await options.incidents.clear(incident.startedAt);
+              repairAt = null;
+            } catch {
+              console.error('Webhook recovery confirmation email failed; will retry after 5 minutes.');
+            }
           }
           return;
         }
@@ -68,35 +79,56 @@ export function createWebhookRecovery(options: {
         }.`;
         if (repairAt === null) {
           if (!await options.claim('register', 15 * MINUTE)) return;
+          await options.incidents.save(now(), 'register');
           repairAt = now();
           try {
             await options.register();
-            await notify(`Webhook re-registered without dropping pending updates. ${diagnostics}`);
+            log(`Webhook re-registered without dropping pending updates. ${diagnostics}`);
           } catch {
-            await notify(`Webhook re-registration failed; monitoring will retry recovery. ${diagnostics}`);
+            log(`Webhook re-registration failed; monitoring will retry recovery. ${diagnostics}`);
           }
           return;
         }
 
         if (checkedAt - repairAt < 5 * MINUTE) return;
         if (options.redeploy && await options.claim('redeploy', 360 * MINUTE)) {
+          await options.incidents.save(repairAt, 'redeploy');
           try {
             await options.redeploy();
-            await notify(`Coolify accepted a redeploy request after webhook repair did not restore delivery. This is not confirmation of recovery. ${diagnostics}`);
+            log(`Coolify accepted a redeploy request after webhook repair did not restore delivery. This is not confirmation of recovery. ${diagnostics}`);
           } catch {
-            await notify(`Coolify redeploy request failed. Check Coolify access, token and proxy/runtime logs. ${diagnostics}`);
+            log(`Coolify redeploy request failed. Check Coolify access, token and proxy/runtime logs. ${diagnostics}`);
           }
         } else if (await options.claim('register', 15 * MINUTE)) {
+          await options.incidents.save(repairAt, 'register');
           try {
             await options.register();
-            await notify(`Delivery still stuck; webhook re-registration retried. Redeploy is unavailable or on cooldown. ${diagnostics}`);
+            log(`Delivery still stuck; webhook re-registration retried. Redeploy is unavailable or on cooldown. ${diagnostics}`);
           } catch {
-            await notify(`Delivery still stuck and webhook repair failed. Manual attention needed. ${diagnostics}`);
+            log(`Delivery still stuck and webhook repair failed. Manual attention needed. ${diagnostics}`);
           }
         }
       } finally {
         checking = false;
       }
+    },
+  };
+}
+
+export function createRecoveryIncidentStore(key: string): IncidentStore {
+  return {
+    async load() {
+      const incident = await WebhookRecovery.findById(key).lean();
+      return incident?.startedAt && incident.action
+        ? { startedAt: incident.startedAt.getTime(), action: incident.action as RecoveryAction } : null;
+    },
+    async save(startedAt, action) {
+      await WebhookRecovery.updateOne({ _id: key }, {
+        $setOnInsert: { startedAt: new Date(startedAt) }, $set: { action },
+      }, { upsert: true });
+    },
+    async clear(startedAt) {
+      await WebhookRecovery.deleteOne({ _id: key, startedAt: new Date(startedAt) });
     },
   };
 }
@@ -160,9 +192,11 @@ export function startWebhookRecovery() {
     register: () => telegramWebhookRequest(token, 'setWebhook', { url: webhookUrl, drop_pending_updates: false }),
     redeploy: deployUrl && deployToken ? () => requestCoolifyRedeploy(deployUrl, deployToken) : undefined,
     claim: (action, cooldown) => claimWebhookRecovery(`telegram:${token.split(':')[0]}:${action}`, cooldown),
+    incidents: createRecoveryIncidentStore(`telegram:${token.split(':')[0]}:incident`),
     notify: async (message) => {
       const to = process.env.WEBHOOK_ALERT_EMAIL;
-      if (to && isEmailDeliveryConfigured()) await sendOperationalEmail(to, 'Deals24: Telegram webhook recovery', message);
+      if (!to || !isEmailDeliveryConfigured()) throw new Error('Recovery email is not configured');
+      await sendOperationalEmail(to, 'Deals24: Telegram webhook recovered', message);
     },
   });
   let lastFailureLogAt = 0;
