@@ -219,12 +219,21 @@ const AlertCenter = ({ alerts, isLoading, onCreate, onSetActive, onSetTargetPric
           {isLoading ? (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
               {[0, 1].map((index) => (
-                <div key={`deal-alert-skeleton-${index}`} className="flex items-start gap-3 rounded-2xl border border-gray-200 p-3 dark:border-gray-900">
+                <div key={`deal-alert-skeleton-${index}`} aria-hidden="true" className="grid min-w-0 grid-cols-[80px_minmax(0,1fr)] items-start gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:border-gray-900 dark:bg-zinc-950">
                   <EnhancedSkeleton variant="shimmer" className="h-28 w-20 shrink-0 rounded-xl" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <EnhancedSkeleton variant="shimmer" shape="text" className="h-[1.05rem] w-full" />
-                    <EnhancedSkeleton variant="shimmer" shape="text" className="h-[0.9rem] w-2/3" />
-                    <EnhancedSkeleton variant="shimmer" className="h-11 w-full rounded-lg" />
+                  <div className="min-w-0">
+                    <div className="flex h-10 flex-col justify-around">
+                      <EnhancedSkeleton shape="text" className="h-3.5 w-full" />
+                      <EnhancedSkeleton shape="text" className="h-3.5 w-4/5" />
+                    </div>
+                    <div className="mt-1 flex h-8 items-center gap-1">
+                      <EnhancedSkeleton shape="text" className="h-3 w-2/3" />
+                      <EnhancedSkeleton shape="circle" className="h-8 w-8 shrink-0" />
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <EnhancedSkeleton className="h-6 w-11 rounded-full" />
+                      <EnhancedSkeleton shape="circle" className="h-11 w-11 shrink-0" />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -274,11 +283,21 @@ const AlertCenter = ({ alerts, isLoading, onCreate, onSetActive, onSetTargetPric
           {isLoading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((index) => (
-                <div key={`keyword-alert-skeleton-${index}`} className="flex items-center gap-[0.575rem] rounded-xl border border-gray-200 p-[0.71875rem] dark:border-gray-800">
-                  <EnhancedSkeleton variant="shimmer" className="h-[2.3rem] w-[2.3rem] shrink-0 rounded-lg" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <EnhancedSkeleton variant="shimmer" shape="text" className="h-[1.00625rem] w-3/4" />
-                    <EnhancedSkeleton variant="shimmer" shape="text" className="h-[0.8625rem] w-1/2" />
+                <div key={`keyword-alert-skeleton-${index}`} aria-hidden="true" className="min-w-0 rounded-xl border border-gray-200 bg-gray-50/60 p-3 dark:border-gray-800 dark:bg-white/[0.025]">
+                  <div className="flex items-start gap-2">
+                    <EnhancedSkeleton className="mt-0.5 h-4 w-4 shrink-0" />
+                    <EnhancedSkeleton shape="text" className="h-5 min-w-0 flex-1" />
+                    <EnhancedSkeleton shape="circle" className="h-8 w-8 shrink-0" />
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div className="mr-auto flex min-w-0 items-center gap-1">
+                      <EnhancedSkeleton shape="text" className="h-3 w-16" />
+                      <EnhancedSkeleton shape="circle" className="h-8 w-8 shrink-0" />
+                    </div>
+                    <div className="ml-auto flex items-center gap-2">
+                      <EnhancedSkeleton className="h-6 w-11 rounded-full" />
+                      <EnhancedSkeleton shape="circle" className="h-8 w-8 shrink-0" />
+                    </div>
                   </div>
                 </div>
               ))}

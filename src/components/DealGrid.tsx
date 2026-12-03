@@ -50,6 +50,11 @@ const DealGrid = () => {
       <section className="py-3 bg-gradient-to-t from-apple-lightGray to-white dark:from-[#121212] dark:to-[#09090B]">
         <div className="container mx-auto px-4">
           <DealGridHeader />
+          <CategoryFilter
+            onSelect={handleCategoryChange}
+            current={activeCategory}
+            onSubCategorySelect={handleSubCategorySelect}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[...Array(8)].map((_, index) => (
               <DealCardSkeletonEnhanced key={`skeleton-${index}`} />

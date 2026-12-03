@@ -11,7 +11,7 @@ import AlertCenter from '../components/wishlist/AlertCenter';
 import DealAlertDialog, { type AlertableDeal } from '../components/wishlist/DealAlertDialog';
 import { useDealAlerts } from '../hooks/useDealAlerts';
 import DealDetailDialog from '../components/deal/DealDetailDialog';
-import DealCardSkeletonEnhanced from '../components/skeletons/DealCardSkeletonEnhanced';
+import WishlistDealCardSkeleton from '../components/skeletons/WishlistDealCardSkeleton';
 
 const Wishlist = () => {
   const { alerts, isLoading: alertsLoading, create, setActive, setTargetPrice, setKeywords, remove } = useDealAlerts();
@@ -60,7 +60,7 @@ const Wishlist = () => {
           {wishlistLoading ? (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {[...Array(8)].map((_, index) => (
-                <DealCardSkeletonEnhanced key={`wishlist-skeleton-${index}`} />
+                <WishlistDealCardSkeleton key={`wishlist-skeleton-${index}`} />
               ))}
             </div>
           ) : favorites.length === 0 ? <WishlistEmptyState /> : (
