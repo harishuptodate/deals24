@@ -30,7 +30,7 @@ const WishlistHeader = ({ favoriteCount, activeAlertCount, onClearAll }: Wishlis
             </p>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-x-[1.1rem] gap-y-[0.55rem] lg:max-w-lg lg:justify-end">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 lg:w-80 lg:shrink-0">
             <div className="inline-flex min-h-9 items-center gap-[0.4125rem] text-[0.825rem] font-medium text-gray-600 dark:text-gray-400">
               <Heart className="h-[0.9625rem] w-[0.9625rem] fill-rose-500 text-rose-500" />
               {favoriteCount} saved
@@ -39,21 +39,21 @@ const WishlistHeader = ({ favoriteCount, activeAlertCount, onClearAll }: Wishlis
               <BellRing className="h-[0.9625rem] w-[0.9625rem] text-violet-500" />
               {activeAlertCount} active
             </div>
-            <div className="inline-flex min-h-9 min-w-0 max-w-full items-center gap-[0.4125rem] text-[0.825rem] text-gray-600 dark:text-gray-400">
-              {user ? <Cloud className="h-[0.9625rem] w-[0.9625rem] text-green-500" /> : <Laptop className="h-[0.9625rem] w-[0.9625rem] text-gray-500" />}
-              <span className="min-w-0 truncate sm:max-w-48">{user ? `Synced · ${user.email}` : 'Saved on this device'}</span>
-            </div>
             {favoriteCount > 0 && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsConfirmDialogOpen(true)}
-                className="h-auto min-h-[2.75rem] rounded-full px-[1.1rem] text-[0.825rem] text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30">
+                className="ml-auto h-auto min-h-11 rounded-full px-2 text-[0.825rem] text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30">
                 <Trash2 className="mr-[0.4125rem] h-[0.9625rem] w-[0.9625rem]" />
                 Clear wishlist
               </Button>
             )}
+            <div className="inline-flex min-h-9 min-w-0 max-w-full basis-full items-center gap-[0.4125rem] text-[0.825rem] text-gray-600 dark:text-gray-400 lg:justify-end">
+              {user ? <Cloud className="h-[0.9625rem] w-[0.9625rem] shrink-0 text-green-500" /> : <Laptop className="h-[0.9625rem] w-[0.9625rem] shrink-0 text-gray-500" />}
+              <span className="min-w-0 truncate">{user ? `Synced · ${user.email}` : 'Saved on this device'}</span>
+            </div>
           </div>
         </div>
       </header>

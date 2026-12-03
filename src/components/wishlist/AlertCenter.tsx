@@ -53,7 +53,6 @@ const AlertCenter = ({ alerts, isLoading, onCreate, onSetActive, onSetTargetPric
   const [keywordsError, setKeywordsError] = useState('');
   const dealAlerts = alerts.filter((alert) => alert.type === 'deal');
   const keywordAlerts = alerts.filter((alert) => alert.type === 'keyword');
-  const activeCount = alerts.filter((alert) => alert.active).length;
 
   const saveKeywords = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -124,7 +123,8 @@ const AlertCenter = ({ alerts, isLoading, onCreate, onSetActive, onSetTargetPric
 
   const toggle = async (alert: DealAlert, active: boolean) => {
     try {
-      await onSetActive(alert, active);
+      const saved = await onSetActive(alert, active);
+      if (saved === false) return;
       toast({ title: active ? 'Alert resumed' : 'Alert paused' });
     } catch {
       toast({ title: 'Could not update alert', variant: 'destructive' });
@@ -168,43 +168,40 @@ const AlertCenter = ({ alerts, isLoading, onCreate, onSetActive, onSetTargetPric
     <section className="[--alert-price-width:190px] [--alert-action-width:180px] mb-8 min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.06)] dark:border-gray-900 dark:bg-zinc-950 md:mb-10">
       <div className="border-b border-gray-200 p-[1.15rem] dark:border-gray-800 sm:p-[1.725rem]">
         <div className="mb-[1.15rem] flex flex-wrap items-start justify-between gap-[0.8625rem]">
-          <div className="flex min-w-0 items-center gap-[0.8625rem]">
+          <div className="flex w-full min-w-0 items-center gap-[0.8625rem] md:w-auto md:flex-1">
             <div className="flex h-[2.5875rem] w-[2.5875rem] shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-700 dark:bg-zinc-900 dark:text-gray-300 sm:h-[2.875rem] sm:w-[2.875rem]">
               <BellRing className="h-[1.15rem] w-[1.15rem] sm:h-[1.4375rem] sm:w-[1.4375rem]" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-[0.575rem]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[1.29375rem] font-semibold tracking-tight text-high-contrast">Alerts</h2>
-                <span className="rounded-full bg-gray-100 px-[0.575rem] py-[0.14375rem] text-[0.790625rem] font-medium text-gray-600 dark:bg-zinc-900 dark:text-gray-300">{activeCount} active</span>
+                {alerts.length > 1 && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setAlertsToRemove(alerts)} className="relative h-auto min-h-8 shrink-0 rounded-md px-2 py-1 text-xs text-red-600 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30">
+                    Clear alerts
+                  </Button>
+                )}
               </div>
               <p className="mt-[0.14375rem] max-w-md text-[0.790625rem] leading-[1.15rem] text-gray-600 dark:text-gray-400 sm:text-[0.8625rem]">{isLocalAlertPreview ? 'Local preview · no emails sent' : 'Track a product once; we’ll watch every new deal.'}</p>
             </div>
           </div>
-          <div className="flex items-center gap-[0.43125rem]">
-            {!user && !isLocalAlertPreview && (
-              <Button type="button" variant="ghost" size="sm" className="h-auto min-h-[2.875rem] rounded-full py-2 px-[0.8625rem] text-[0.8625rem]" onClick={() => setIsAuthOpen(true)}>
+          {!user && !isLocalAlertPreview && (
+              <Button type="button" variant="ghost" size="sm" className="ml-auto h-auto min-h-[2.875rem] rounded-full py-2 px-[0.8625rem] text-[0.8625rem]" onClick={() => setIsAuthOpen(true)}>
                 <LogIn className="mr-[0.43125rem] h-[1.00625rem] w-[1.00625rem]" /> Sign in to sync
               </Button>
-            )}
-            {alerts.length > 1 && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setAlertsToRemove(alerts)} className="h-auto min-h-[2.875rem] rounded-full py-2 border border-red-200 px-[0.71875rem] text-[0.8625rem] text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-900/70 dark:hover:bg-red-950/30 sm:px-[0.8625rem]">
-                Clear alerts
-              </Button>
-            )}
-          </div>
+          )}
         </div>
 
-        <form onSubmit={submit} className="grid min-w-0 grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] gap-[0.575rem] md:grid-cols-[minmax(0,1fr)_var(--alert-price-width)_var(--alert-action-width)]">
+        <form onSubmit={submit} className="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_160px_160px]">
           <div className="relative col-span-2 min-w-0 md:col-span-1">
             <Search className="absolute left-3 top-1/2 h-[1.15rem] w-[1.15rem] -translate-y-1/2 text-gray-400" />
-            <Input value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder="Product or keyword" maxLength={80} className="h-[3.1625rem] min-w-0 rounded-xl border-gray-200 bg-gray-50 pl-[2.5875rem] text-[1.15rem] placeholder:text-[1.00625rem] focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-800 dark:bg-zinc-900" aria-label="Product or keyword" required />
+            <Input value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder="Product or keyword" maxLength={80} className="h-11 min-w-0 rounded-xl border-gray-200 bg-gray-50 pl-10 text-base placeholder:text-sm focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-800 dark:bg-zinc-900" aria-label="Product or keyword" required />
           </div>
           <div className="relative min-w-0">
             <IndianRupee className="absolute left-3 top-1/2 h-[1.15rem] w-[1.15rem] -translate-y-1/2 text-gray-400" />
-            <Input type="number" min="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Max price" className="h-[3.1625rem] min-w-0 rounded-xl border-gray-200 bg-gray-50 pl-[2.5875rem] text-[1.15rem] placeholder:text-[1.00625rem] focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-800 dark:bg-zinc-900" aria-label="Optional target price" />
+            <Input type="number" min="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Max price" className="h-11 min-w-0 rounded-xl border-gray-200 bg-gray-50 pl-10 text-base placeholder:text-sm focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-800 dark:bg-zinc-900" aria-label="Optional target price" />
           </div>
-          <Button type="submit" disabled={isSaving} className="h-auto min-h-[3.1625rem] min-w-0 whitespace-normal rounded-full py-2 bg-gradient-to-b from-apple-darkGray to-indigo-950 px-[0.575rem] text-[0.8625rem] text-white hover:shadow-lg hover:shadow-apple-darkGray/20 sm:px-[1.4375rem] sm:text-[1.00625rem] md:min-w-36 md:px-3">
-            {isSaving ? <Loader2 className="mr-[0.575rem] h-[1.15rem] w-[1.15rem] animate-spin" /> : <BellRing className="mr-[0.575rem] h-[1.15rem] w-[1.15rem]" />}
+          <Button type="submit" disabled={isSaving} className="h-auto min-h-11 min-w-0 gap-1.5 whitespace-normal rounded-full bg-gradient-to-b from-apple-darkGray to-indigo-950 px-2 py-2 text-xs text-white hover:shadow-lg hover:shadow-apple-darkGray/20 sm:px-3 sm:text-sm">
+            {isSaving ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <BellRing className="h-4 w-4 shrink-0" />}
             {isSaving ? 'Creating…' : user || isLocalAlertPreview ? 'Create alert' : 'Sign in & create'}
           </Button>
         </form>
