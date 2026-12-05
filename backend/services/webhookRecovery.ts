@@ -2,6 +2,43 @@ import WebhookRecovery from '../models/WebhookRecovery';
 import { isEmailDeliveryConfigured, sendOperationalEmail } from './emailService';
 
 const MINUTE = 60_000;
+
+class TelegramWebhookApiError extends Error {
+  constructor(public readonly httpStatus: number, public readonly providerCode?: number) {
+    super('Telegram webhook API request failed');
+    this.name = 'TelegramWebhookApiError';
+  }
+}
+
+export class WebhookRecoveryCheckError extends Error {
+  readonly failureType: string;
+  readonly code?: string | number;
+  readonly httpStatus?: number;
+  readonly providerCode?: number;
+
+  constructor(public readonly stage: string, error: unknown) {
+    super(`Webhook recovery check failed at ${stage}`);
+    this.name = 'WebhookRecoveryCheckError';
+    const failure = error as { name?: unknown; code?: unknown; cause?: { code?: unknown } } | null;
+    this.failureType = typeof failure?.name === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(failure.name)
+      ? failure.name : 'UnknownError';
+    const code = failure?.code ?? failure?.cause?.code;
+    if ((typeof code === 'number' && Number.isFinite(code))
+      || (typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(code))) this.code = code;
+    if (error instanceof TelegramWebhookApiError) {
+      this.httpStatus = error.httpStatus;
+      this.providerCode = error.providerCode;
+    }
+  }
+}
+
+export function describeWebhookCheckFailure(error: unknown): string {
+  if (!(error instanceof WebhookRecoveryCheckError)) return 'stage=unknown error=UnknownError';
+  return `stage=${error.stage} error=${error.failureType}`
+    + (error.code !== undefined ? ` code=${error.code}` : '')
+    + (error.httpStatus !== undefined ? ` httpStatus=${error.httpStatus}` : '')
+    + (error.providerCode !== undefined ? ` providerCode=${error.providerCode}` : '');
+}
 export type WebhookInfo = {
   url: string;
   pending_update_count: number;
@@ -43,8 +80,10 @@ export function createWebhookRecovery(options: {
     async check() {
       if (checking) return;
       checking = true;
+      let stage = 'telegram.getWebhookInfo';
       try {
         const info = await options.getInfo();
+        stage = 'mongodb.incident.load';
         const incident = await options.incidents.load();
         if (repairAt === null && incident) repairAt = incident.startedAt;
         const checkedAt = now();
@@ -59,6 +98,7 @@ export function createWebhookRecovery(options: {
         const stuck = wrongUrl || (stalledSince !== null && checkedAt - stalledSince >= 2 * MINUTE);
 
         if (!stuck) {
+          stage = 'mongodb.cooldown.notify';
           if (incident && !wrongUrl && pending === 0 && lastReceivedAt !== null
             && lastReceivedAt > incident.startedAt && await options.claim('notify', 5 * MINUTE)) {
             try {
@@ -78,7 +118,9 @@ export function createWebhookRecovery(options: {
             ? (info.last_error_message || 'unspecified').slice(0, 300) : 'none'
         }.`;
         if (repairAt === null) {
+          stage = 'mongodb.cooldown.register';
           if (!await options.claim('register', 15 * MINUTE)) return;
+          stage = 'mongodb.incident.save';
           await options.incidents.save(now(), 'register');
           repairAt = now();
           try {
@@ -91,7 +133,9 @@ export function createWebhookRecovery(options: {
         }
 
         if (checkedAt - repairAt < 5 * MINUTE) return;
+        stage = 'mongodb.cooldown.redeploy';
         if (options.redeploy && await options.claim('redeploy', 360 * MINUTE)) {
+          stage = 'mongodb.incident.save';
           await options.incidents.save(repairAt, 'redeploy');
           try {
             await options.redeploy();
@@ -99,7 +143,10 @@ export function createWebhookRecovery(options: {
           } catch {
             log(`Coolify redeploy request failed. Check Coolify access, token and proxy/runtime logs. ${diagnostics}`);
           }
-        } else if (await options.claim('register', 15 * MINUTE)) {
+        } else {
+          stage = 'mongodb.cooldown.register';
+          if (!await options.claim('register', 15 * MINUTE)) return;
+          stage = 'mongodb.incident.save';
           await options.incidents.save(repairAt, 'register');
           try {
             await options.register();
@@ -108,6 +155,8 @@ export function createWebhookRecovery(options: {
             log(`Delivery still stuck and webhook repair failed. Manual attention needed. ${diagnostics}`);
           }
         }
+      } catch (error) {
+        throw new WebhookRecoveryCheckError(stage, error);
       } finally {
         checking = false;
       }
@@ -150,13 +199,30 @@ export async function claimWebhookRecovery(key: string, cooldownMs: number): Pro
 }
 
 export async function telegramWebhookRequest<T>(token: string, method: 'getWebhookInfo' | 'setWebhook', body = {}): Promise<T> {
-  const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-  });
-  const data = await response.json() as { ok: boolean; result: T };
-  if (!response.ok || !data.ok) throw new Error('Telegram webhook API request failed');
-  return data.result;
+  const attempts = method === 'getWebhookInfo' ? 2 : 1;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      });
+      // A proxy may return HTML for a 5xx response; preserve its status without parsing it.
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new TelegramWebhookApiError(response.status);
+      }
+      const data = await response.json() as { ok: boolean; result: T; error_code?: number };
+      if (!data.ok) throw new TelegramWebhookApiError(response.status,
+        typeof data.error_code === 'number' ? data.error_code : undefined);
+      return data.result;
+    } catch (error) {
+      const retryable = error instanceof TelegramWebhookApiError
+        ? error.httpStatus >= 500 || (error.providerCode ?? 0) >= 500
+        : error instanceof Error && ['TypeError', 'TimeoutError', 'AbortError'].includes(error.name);
+      if (attempt + 1 >= attempts || !retryable) throw error;
+    }
+  }
+  throw new Error('Telegram webhook API request failed');
 }
 
 export async function requestCoolifyRedeploy(url: string, token: string) {
@@ -200,12 +266,21 @@ export function startWebhookRecovery() {
     },
   });
   let lastFailureLogAt = 0;
+  let lastFailure = '';
+  let failedChecks = 0;
   const timer = setInterval(() => {
-    void recovery.check().catch(() => {
-      // Do not log fetch errors: their URLs can contain the bot token.
-      if (Date.now() - lastFailureLogAt >= 5 * MINUTE) {
+    void recovery.check().then(() => {
+      if (failedChecks) console.info(`Webhook recovery monitoring check succeeded after ${failedChecks} failed check(s).`);
+      failedChecks = 0;
+      lastFailure = '';
+    }).catch((error: unknown) => {
+      failedChecks++;
+      // Only allowlisted metadata is logged; fetch errors can contain the bot token.
+      const failure = describeWebhookCheckFailure(error);
+      if (failure !== lastFailure || Date.now() - lastFailureLogAt >= 5 * MINUTE) {
         lastFailureLogAt = Date.now();
-        console.error('Webhook recovery check failed; retrying next minute. Check Telegram connectivity and MongoDB.');
+        lastFailure = failure;
+        console.error(`Webhook recovery check failed; ${failure}; retrying next minute.`);
       }
     });
   }, MINUTE);

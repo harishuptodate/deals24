@@ -85,13 +85,16 @@ for (const width of [320, 375, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await openLogs(page);
     const rows = page.locator('.log-entry-summary');
-    const visibleRows = await rows.evaluateAll((items) => items.filter((item) => item.getBoundingClientRect().bottom <= innerHeight).length);
-    expect(visibleRows).toBeGreaterThanOrEqual(width < 760 ? 7 : 8);
-    const bounds = await rows.first().boundingBox();
-    expect(bounds!.height).toBeLessThanOrEqual(width < 800 ? 60 : 46);
+    const titleBounds = await rows.first().locator('.log-entry-preview').boundingBox();
+    const headerBounds = await rows.first().locator('.log-entry-trigger').boundingBox();
     const idBounds = await page.getByRole('button', { name: 'Copy Telegram message ID 25407' }).boundingBox();
     const panelBounds = await page.locator('.admin-logs').boundingBox();
     expect(idBounds!.x + idBounds!.width).toBeGreaterThan(panelBounds!.x + panelBounds!.width - 20);
+    if (panelBounds!.width < 700) {
+      expect(titleBounds!.y).toBeGreaterThanOrEqual(headerBounds!.y + headerBounds!.height);
+      expect(titleBounds!.width).toBeGreaterThan(panelBounds!.width - 30);
+      expect(idBounds!.y).toBeLessThan(titleBounds!.y);
+    }
     await page.locator('.log-entry-trigger').first().click();
     for (const dark of [false, true]) {
       await page.evaluate((enabled) => document.documentElement.classList.toggle('dark', enabled), dark);
@@ -116,6 +119,81 @@ for (const width of [320, 375, 390, 768, 1024, 1440]) {
     await page.screenshot({ path: `tmp/search-qa/admin-logs/${width}-short-expanded.png`, animations: 'disabled' });
   });
 }
+
+test('preview links follow wrapped titles and mobile titles use the full row', async ({ page }) => {
+  await openLogs(page);
+  const url = `https://example.com/deal/${'a'.repeat(24)}`;
+  await page.evaluate((entry) => window.dispatchEvent(new CustomEvent('test-log', { detail: entry })), {
+    ...logs[0], logId: 'wrapped-preview', timestamp: new Date(Date.now() + 1000).toISOString(),
+    message: `Message saved successfully: Samsung Odyssey gaming monitor with adjustable stand and HDMI. Flat discount with bank card: ${url}`,
+  });
+  const row = page.locator('.log-entry').first();
+  const link = row.locator('.log-summary-url');
+  await expect(link).toHaveAttribute('href', url);
+  for (const width of [2560, 1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const layout = await row.locator('.log-entry-preview').evaluate((element) => {
+      const link = element.querySelector('a')!;
+      const text = element.firstElementChild!.lastChild!;
+      const range = document.createRange();
+      const colon = text.textContent!.lastIndexOf(':');
+      range.setStart(text, colon);
+      range.setEnd(text, colon + 1);
+      const colonBounds = range.getBoundingClientRect();
+      const linkBounds = link.getBoundingClientRect();
+      return {
+        sameLine: Math.abs(colonBounds.bottom - linkBounds.bottom) < 5,
+        gap: linkBounds.x - colonBounds.right,
+        start: linkBounds.x - element.getBoundingClientRect().x,
+        ellipsis: getComputedStyle(link).textOverflow,
+        truncated: link.scrollWidth > link.clientWidth,
+        unusedWidth: element.getBoundingClientRect().right - parseFloat(getComputedStyle(element).paddingRight) - linkBounds.right,
+      };
+    });
+    expect(layout.ellipsis).toBe('ellipsis');
+    if (layout.truncated) expect(layout.unusedWidth).toBeLessThan(2);
+    // A link either follows the colon or starts the next line, never a separate far-right column.
+    expect(layout.sameLine ? layout.gap : layout.start).toBeLessThan(12);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.evaluate((entry) => window.dispatchEvent(new CustomEvent('test-log', { detail: entry })), {
+    ...logs[0], logId: 'short-preview', timestamp: new Date(Date.now() + 2000).toISOString(),
+    message: `Message saved successfully: Monitor: ${url}`,
+  });
+  await expect(row.locator('.log-entry-preview')).toContainText('Monitor:');
+  await expect.poll(() => link.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  const trigger = row.locator('.log-entry-trigger');
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const popup = page.waitForEvent('popup');
+  await link.click();
+  await (await popup).close();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('collapsed updated logs show the deal headline and keep the description in history', async ({ page }) => {
+  await openLogs(page);
+  const title = 'Samsung 27" (68.4cm) Odyssey G3 IPS Gaming Monitor @ ₹9,600';
+  const description = '❌Regular price @ ₹13,119 💡Flat ₹2,398 off with HSBC Taj Cc:';
+  const url = 'https://deals24.vercel.app/deal/6ac771ee10dc310e6cc13a9f';
+  for (const [index, message] of [
+    `Received webhook update: ${JSON.stringify(`${title}\n${description}\n${url}`)}`,
+    `Updated existing product price history: ${url}`,
+    `Message saved successfully: ${title} ${description}${url}`,
+  ].entries()) {
+    await page.evaluate((entry) => window.dispatchEvent(new CustomEvent('test-log', { detail: entry })), {
+      ...logs[0], logId: `headline-${index}`, timestamp: new Date(Date.now() + (index + 1) * 1000).toISOString(), message,
+    });
+  }
+  const row = page.locator('.log-entry').first();
+  const summary = row.locator('.log-entry-preview');
+  await expect(summary.locator('span').first()).toHaveText(`Updated${title}:`);
+  await expect(summary).not.toContainText('Regular price');
+  await expect(summary.locator('a')).toHaveAttribute('href', url);
+  await row.locator('.log-entry-trigger').click();
+  await expect(row.getByRole('list', { name: 'History for Telegram message 25407' })).toContainText(description);
+});
 
 test('filters, older logs, streaming, and pause/resume keep working', async ({ page }) => {
   await openLogs(page);

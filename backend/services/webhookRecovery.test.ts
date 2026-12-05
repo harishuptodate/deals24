@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { claimWebhookRecovery, createRecoveryIncidentStore, createWebhookRecovery, requestCoolifyRedeploy, telegramWebhookRequest, type WebhookInfo } from './webhookRecovery';
+import { claimWebhookRecovery, createRecoveryIncidentStore, createWebhookRecovery, describeWebhookCheckFailure, requestCoolifyRedeploy, telegramWebhookRequest, WebhookRecoveryCheckError, type WebhookInfo } from './webhookRecovery';
 import WebhookRecovery from '../models/WebhookRecovery';
 
 const MINUTE = 60_000;
@@ -210,7 +210,7 @@ test('incident store preserves the original incident time and clears only that i
 test('Telegram diagnostic API failures never trigger blind redeployment', async () => {
   const f = fixture();
   f.failInfo();
-  await assert.rejects(f.recovery.check(), /Telegram unavailable/);
+  await assert.rejects(f.recovery.check(), /telegram.getWebhookInfo/);
   f.at(10);
   await assert.rejects(f.recovery.check());
   assert.deepEqual(f.actions, []);
@@ -253,8 +253,69 @@ test('a database failure prevents recovery actions and overlapping checks do not
   await recovery.check();
   assert.equal(infoCalls, 1);
   finish({ url: '', pending_update_count: 10 });
-  await assert.rejects(first, /MongoDB unavailable/);
+  await assert.rejects(first, /mongodb.cooldown.register/);
   assert.equal(actions, 0);
+});
+
+test('diagnostics identify a database read failure independently from Telegram API failures', async () => {
+  const recovery = createWebhookRecovery({
+    webhookUrl: URL,
+    getInfo: async () => ({ url: URL, pending_update_count: 0 }),
+    register: async () => { assert.fail('No repair should run'); },
+    claim: async () => { assert.fail('No cooldown claim should run'); },
+    incidents: {
+      load: async () => { throw Object.assign(new Error('mongodb://secret-user:secret-password@host'), { name: 'MongoNetworkError', code: 'ECONNRESET' }); },
+      save: async () => {}, clear: async () => {},
+    },
+    notify: async () => { assert.fail('No email should be sent'); },
+  });
+  await assert.rejects(recovery.check(), (error) => {
+    assert.equal(describeWebhookCheckFailure(error), 'stage=mongodb.incident.load error=MongoNetworkError code=ECONNRESET');
+    assert.doesNotMatch(JSON.stringify(error), /secret-user|secret-password/);
+    return true;
+  });
+});
+
+test('transient read-only Telegram status failures retry once and recover', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const failure of ['timeout', 'network', '503']) {
+      let calls = 0;
+      globalThis.fetch = async () => {
+        calls++;
+        if (calls === 1) {
+          if (failure === '503') return new Response('<html>Unavailable</html>', { status: 503 });
+          if (failure === 'timeout') throw new DOMException('Timed out', 'TimeoutError');
+          throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+        }
+        return new Response(JSON.stringify({ ok: true, result: { url: URL, pending_update_count: 0 } }));
+      };
+      assert.deepEqual(await telegramWebhookRequest('fake-token', 'getWebhookInfo'), { url: URL, pending_update_count: 0 });
+      assert.equal(calls, 2, failure);
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('status retries are bounded, authentication/rate limits are not retried, and mutations are never replayed', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const status of [401, 429, 503]) {
+      let calls = 0;
+      globalThis.fetch = async () => { calls++; return new Response('Not JSON', { status }); };
+      await assert.rejects(telegramWebhookRequest('fake-token', 'getWebhookInfo'), (error) => {
+        assert.match(describeWebhookCheckFailure(new WebhookRecoveryCheckError('telegram.getWebhookInfo', error)), new RegExp(`httpStatus=${status}`));
+        return true;
+      });
+      assert.equal(calls, status === 503 ? 2 : 1);
+    }
+    let calls = 0;
+    globalThis.fetch = async () => { calls++; throw new TypeError('https://api.telegram.org/botsecret-token/setWebhook'); };
+    await assert.rejects(telegramWebhookRequest('fake-token', 'setWebhook'), (error) => {
+      assert.equal(describeWebhookCheckFailure(new WebhookRecoveryCheckError('telegram.setWebhook', error)), 'stage=telegram.setWebhook error=TypeError');
+      return true;
+    });
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('API requests preserve pending updates, authenticate Coolify and reject provider errors', async () => {

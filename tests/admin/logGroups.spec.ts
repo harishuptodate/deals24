@@ -63,3 +63,47 @@ test('a new ingestion attempt resumes progress instead of retaining an old compl
   expect(result.status).toBe('Processing');
   expect(result.entries).toHaveLength(3);
 });
+
+test('saved and updated summaries stop at the deal price while preserving full events', () => {
+  const title = 'Samsung 27" (68.4cm) Odyssey G3 IPS Gaming Monitor @ ₹9,600';
+  const description = '❌Regular price @ ₹13,119 💡Flat ₹2,398 off with HSBC Taj Cc:';
+  const url = 'https://deals24.vercel.app/deal/6ac771ee10dc310e6cc13a9f';
+  for (const separator of [' ', '\n']) {
+    const saved = log(2, `Message saved successfully: ${title}${separator}${description}${url}`);
+    for (const updated of [false, true]) {
+      const group = groupAdminLogs([saved, ...(updated ? [log(1, `Updated existing product price history: ${url}`)] : [])])[0];
+      expect(group.summary).toBe(title);
+      expect(group.status).toBe(updated ? 'Updated' : 'Saved');
+      expect(group.entries.at(-1)?.message).toBe(saved.message);
+    }
+  }
+  expect(groupAdminLogs([log(1, 'Message saved successfully: Coffee @ ₹299.50 ❌Regular price @ ₹499')])[0].summary)
+    .toBe('Coffee @ ₹299.50');
+});
+
+test('updated rows use the saved product headline in either event order, including tied timestamps', () => {
+  const title = 'OnePlus Bullets Wireless Z3 in-Ear Neckband @ ₹1,759';
+  const savedMessage = `Message saved successfully: ${title} ❌Regular price @ ₹2,699`;
+  const updateMessage = 'Updated existing product price history: https://deals24.vercel.app/deal/6a7ab1cc6cabea680e667b59';
+  for (const messages of [[savedMessage, updateMessage], [updateMessage, savedMessage]]) {
+    for (const tied of [false, true]) {
+      const events = [log(1, 'Received webhook update: "A product"'), ...messages.map((message, index) => log(index + 2, message))];
+      if (tied) for (const entry of events) entry.timestamp = events[0].timestamp;
+      const group = groupAdminLogs([...events].reverse())[0];
+      expect(group.status).toBe('Updated');
+      expect(group.summary).toBe(title);
+      expect(group.entries.map((entry) => entry.message)).toEqual(events.map((entry) => entry.message));
+    }
+  }
+});
+
+test('an update without a saved caption in the current attempt does not reuse an earlier title', () => {
+  const group = groupAdminLogs([
+    log(4, 'Updated existing product price history: product-id'),
+    log(3, 'Received webhook update: "New attempt"'),
+    log(2, 'Message saved successfully: Previous product @ ₹999'),
+    log(1, 'Received webhook update: "Previous attempt"'),
+  ])[0];
+  expect(group.status).toBe('Updated');
+  expect(group.summary).not.toContain('Previous product');
+});

@@ -58,10 +58,17 @@ export function groupAdminLogs(logs: AdminLogEntry[]) {
     // Keep specific duplicate reasons instead of the later generic "filtered out" log.
     const duplicate = status === 'Skipped'
       ? [...attempt].reverse().find((entry) => /^Skipping duplicate Telegram /.test(entry.message)) : undefined;
-    const summaryMessage = (duplicate ?? terminal ?? latest).message.replace(/^(?:Message|Channel post) saved successfully:\s*/i, '');
-    const summary = status === 'Saved' || status === 'Updated'
+    // The update event has only a URL; use the saved caption regardless of event arrival order.
+    const saved = status === 'Saved' || status === 'Updated'
+      ? [...attempt].reverse().find((entry) => outcome(entry) === 'Saved') : undefined;
+    const summaryMessage = (duplicate ?? saved ?? terminal ?? latest).message.replace(/^(?:Message|Channel post) saved successfully:\s*/i, '');
+    const summaryLine = status === 'Saved' || status === 'Updated'
       ? summaryMessage.split(/\r?\n/)[0].replace(/\s*(?:\u{1f517}\s*)?https?:\/\/\S+/gu, '').trim()
       : summaryMessage;
+    // Saved log previews flatten caption line breaks; keep only the deal headline and price.
+    const summary = status === 'Saved' || status === 'Updated'
+      ? summaryLine.match(/^.*?@\s*₹\s*\d[\d,]*(?:\.\d+)?(?:\s*[kK]\b)?/u)?.[0] ?? summaryLine
+      : summaryLine;
     const level = status === 'Failed' || (!terminal && errors) ? 'error'
       : issues ? 'warn' : terminal?.level ?? latest.level;
     return { key, entry: { ...latest, level } as AdminLogEntry, entries, telegramId, status: label, summary };
