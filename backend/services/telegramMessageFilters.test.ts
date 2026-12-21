@@ -112,6 +112,28 @@ test('applies overlapping text replacements from longest to shortest', () => {
   process.env.TEXT_REPLACEMENTS = previousTextReplacements;
 });
 
+test('removes standalone loot and maha loot variants with adjacent emojis', (t) => {
+  const previous = process.env.TEXT_REPLACEMENTS;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TEXT_REPLACEMENTS;
+    else process.env.TEXT_REPLACEMENTS = previous;
+  });
+  delete process.env.TEXT_REPLACEMENTS;
+
+  const title = "Caprese Handbags for Women's Starting from @ ₹550";
+  assert.equal(replaceLinksAndText(`Looot🚀🚀${title}`), title);
+  assert.equal(replaceLinksAndText('🚀🚀LOOOOOT🔥✅TV Loot🚀'), 'TV');
+  assert.equal(replaceLinksAndText('Maha Loot🚀 TV'), 'TV');
+  assert.equal(replaceLinksAndText('🚀MAHAAAA🔥LOOOT🚀Caprese Bags'), 'Caprese Bags');
+  assert.equal(replaceLinksAndText('Mahaa---Loot TV\nLoot🔥Bags'), 'TV\nBags');
+  assert.equal(replaceLinksAndText('Maha Shivratri Collection'), 'Maha Shivratri Collection');
+  const keep = 'Lot Light Lightweight Looting Floodlight https://example.com/loot';
+  assert.equal(replaceLinksAndText(keep), keep);
+
+  process.env.TEXT_REPLACEMENTS = 'Loot:';
+  assert.equal(replaceLinksAndText('Mahaa Loot🔥 TV'), 'TV');
+});
+
 test('removes every emoji except the configured allowlist', () => {
   assert.equal(
     removeDisallowedEmojis('✅ 🔗 ❌ 💡 ➡️ 🔥 🤩 🚀 👌 ⚡️ 💥 1️⃣ 🇮🇳 👨‍👩‍👧'),

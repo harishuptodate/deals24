@@ -187,6 +187,15 @@ export function removeLeadingFlatDiscount(text: string): string {
   return text.replace(/^\s*Flat\s+(?:₹\s*)?\d[\d,]*(?:\.\d+)?\s*[kK]?\s+Off\b\s*/i, '');
 }
 
+function removePromotionalWords(text: string): string {
+  const mahaPrefix = String.raw`(?:maha+(?:[ \t\p{P}]|${EMOJI_REGEX.source})+)?`;
+  const pattern = new RegExp(
+    String.raw`(https?://\S+)|(?<![\p{L}\p{N}_])(?:🚀\uFE0F?)*${mahaPrefix}lo{2,}t(?![\p{L}\p{N}_])${EMOJI_REGEX.source}*`,
+    'giu',
+  );
+  return text.replace(pattern, '$1');
+}
+
 export function replaceLinksAndText(text: string): string {
   let result = text;
 
@@ -220,8 +229,15 @@ export function replaceLinksAndText(text: string): string {
       || right.from.length - left.from.length
     ));
 
+  let promotionsRemoved = false;
   for (const { from, to } of textReplacements) {
-    if (normalizeForMatch(from).value) {
+    const normalizedFrom = normalizeForMatch(from).value;
+    // A configured Loot deletion would otherwise leave the Maha prefix behind.
+    if (!promotionsRemoved && normalizedFrom === 'loot' && !to) {
+      result = removePromotionalWords(result);
+      promotionsRemoved = true;
+    }
+    if (normalizedFrom) {
       result = replaceNormalizedMatches(result, from, to);
     } else {
       const regex = new RegExp(escapeRegExp(from), 'gu');
@@ -229,6 +245,7 @@ export function replaceLinksAndText(text: string): string {
     }
   }
 
+  if (!promotionsRemoved) result = removePromotionalWords(result);
   return removeDisallowedEmojis(removeLeadingFlatDiscount(result)).trim();
 }
 

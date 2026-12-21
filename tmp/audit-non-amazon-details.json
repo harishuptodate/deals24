@@ -1,0 +1,490 @@
+{
+  "settings": [
+    {
+      "_id": "6ae241d510b2de9158b5dd95",
+      "key": "gemini_identity_extraction_enabled",
+      "booleanValue": true,
+      "updatedAt": "2026-10-28T18:41:53.192Z"
+    }
+  ],
+  "recentNonAmazonCount": 81,
+  "recentNonAmazonSample": [
+    {
+      "_id": "6b1412a1309b61d7acff6c1f",
+      "text": "Apple MacBook Air (M5, 2026) M5 - (16 GB/512 GB @ ₹1,20,990 \n\n🔗https://fkrt.site/3muP8he\n\n❌Regular price @ ₹1,40,200\n\n💡Flat ₹5,000 off with Flipkart AXIS CC",
+      "date": "2026-12-05T13:33:19.000Z",
+      "link": "https://fkrt.site/3muP8he",
+      "price": 120990,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Apple MacBook Air (M5, 2026)",
+        "brand": "Apple",
+        "model": "MacBook Air",
+        "productType": "laptop",
+        "variant": [
+          "M5",
+          "2026",
+          "16 GB",
+          "512 GB"
+        ]
+      },
+      "identityKey": "apple|macbook-air|16-gb|2026|512-gb|m5",
+      "firstSeenAt": "2026-12-05T13:33:19.000Z",
+      "lastSeenAt": "2026-12-05T13:33:19.000Z",
+      "createdAt": "2026-12-05T13:33:21.620Z"
+    },
+    {
+      "_id": "6b13f624309b61d7acff6b79",
+      "text": "Atomberg Intellon 8 L RO + UV + UF + Alkaline Water Purifier @ ₹14,999\n\n🔗https://fkrt.site/dnUfiLp\n\n❌Regular price @ ₹18,386\n\n💡Flat ₹3,000 off with HDFC CC",
+      "date": "2026-12-05T11:31:42.000Z",
+      "link": "https://fkrt.site/dnUfiLp",
+      "price": 14999,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Atomberg Intellon 8 L RO + UV + UF + Alkaline Water Purifier",
+        "brand": "Atomberg",
+        "model": "Intellon",
+        "productType": "Water Purifier",
+        "variant": [
+          "8 L",
+          "RO",
+          "UV",
+          "UF",
+          "Alkaline"
+        ]
+      },
+      "identityKey": "atomberg|intellon|8-l|alkaline|ro|uf|uv",
+      "firstSeenAt": "2026-12-05T11:31:42.000Z",
+      "lastSeenAt": "2026-12-05T11:31:42.000Z",
+      "createdAt": "2026-12-05T11:31:48.649Z"
+    },
+    {
+      "_id": "6b13f613309b61d7acff6b70",
+      "text": "Nike Flip Flops Starting From @ ₹997\n\n🔗https://myntra.bitIy.in/8zXcW54",
+      "date": "2026-12-05T11:31:30.000Z",
+      "link": "https://myntra.bitIy.in/8zXcW54",
+      "price": 997,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": null,
+        "brand": null,
+        "model": null,
+        "productType": null,
+        "variant": []
+      },
+      "identityKey": null,
+      "firstSeenAt": "2026-12-05T11:31:30.000Z",
+      "lastSeenAt": "2026-12-05T11:31:30.000Z",
+      "createdAt": "2026-12-05T11:31:31.403Z"
+    },
+    {
+      "_id": "6b13e810309b61d7acff6b2a",
+      "text": "Samsung Vision AI 138 cm (55 inch) OLED Ultra HD (4K) Smart Tizen TV @ ₹92,240\n\n🔗https://fkrt.site/Fz31b48\n\n❌Regular price @ ₹1,02,464\n\n💡Flat ₹5,750 off with HDFC CC",
+      "date": "2026-12-05T10:31:37.000Z",
+      "link": "https://fkrt.site/Fz31b48",
+      "price": 92240,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Samsung Vision AI 138 cm (55 inch) OLED Ultra HD (4K) Smart Tizen TV",
+        "brand": "Samsung",
+        "model": "Vision AI",
+        "productType": "Smart Tizen TV",
+        "variant": [
+          "138 cm",
+          "55 inch",
+          "OLED",
+          "Ultra HD (4K)",
+          "4K"
+        ]
+      },
+      "identityKey": "samsung|vision-ai|138-cm|4k|55-inch|oled|ultra-hd-4k",
+      "firstSeenAt": "2026-12-05T10:31:37.000Z",
+      "lastSeenAt": "2026-12-05T10:31:37.000Z",
+      "createdAt": "2026-12-05T10:31:44.372Z"
+    },
+    {
+      "_id": "6b13da27309b61d7acff6ae4",
+      "text": "Aquaguard Sure Delight Aquasaver RO+UV+UF India's No.1 Purifier @ ₹11,561\n\n🔗https://fkrt.site/DEmMIyn\n\n❌Regular price @ ₹14,990\n\n💡Flat ₹2,938 off with HDFC Cc",
+      "date": "2026-12-05T09:32:18.000Z",
+      "link": "https://fkrt.site/DEmMIyn",
+      "price": 11561,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Aquaguard Sure Delight Aquasaver",
+        "brand": "Aquaguard",
+        "model": "Sure Delight Aquasaver",
+        "productType": "Water Purifier",
+        "variant": [
+          "RO+UV+UF"
+        ]
+      },
+      "identityKey": "aquaguard|sure-delight-aquasaver|ro-uv-uf",
+      "firstSeenAt": "2026-12-05T09:32:18.000Z",
+      "lastSeenAt": "2026-12-05T09:32:18.000Z",
+      "createdAt": "2026-12-05T09:32:23.614Z"
+    }
+  ],
+  "duplicateIdentityGroups": [
+    [
+      {
+        "_id": "6ac5263076871981d8851157",
+        "text": "Magnum by Safari Hard Body Set of 3 Luggage @ ₹3,599\n\n🔗https://fkrt.site/nbtjpze\n\n❌Regular price @ ₹4,999",
+        "date": "2026-10-06T16:47:18.000Z",
+        "link": "https://fkrt.site/nbtjpze",
+        "price": 3599,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "Magnum by Safari Hard Body Set of 3 Luggage",
+          "brand": "Safari",
+          "model": "Magnum",
+          "productType": "luggage",
+          "variant": [
+            "Set of 3",
+            "Hard Body"
+          ]
+        },
+        "identityKey": "safari|magnum|hard-body|set-of-3",
+        "firstSeenAt": "2026-10-06T16:47:18.000Z",
+        "lastSeenAt": "2026-10-06T16:47:18.000Z",
+        "createdAt": "2026-10-06T16:47:44.791Z"
+      },
+      {
+        "_id": "6aef2802ebbd1031abc95652",
+        "text": "Magnum by Safari Hard Body Set of 3 @ ₹3,799\n\n🔗 https://fkrt.site/Q5gRHDN\n\n❌Regular price @ ₹4,899\n\n💡Apply ₹200 off coupon",
+        "date": "2026-11-07T13:30:39.000Z",
+        "link": "https://fkrt.site/Q5gRHDN",
+        "price": 3799,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "Magnum by Safari Hard Body Set of 3",
+          "brand": "Safari",
+          "model": "Magnum",
+          "productType": "luggage set",
+          "variant": [
+            "Hard Body",
+            "Set of 3"
+          ]
+        },
+        "identityKey": "safari|magnum|hard-body|set-of-3",
+        "firstSeenAt": "2026-11-07T13:30:39.000Z",
+        "lastSeenAt": "2026-11-07T13:30:39.000Z",
+        "createdAt": "2026-11-07T13:30:42.574Z"
+      }
+    ],
+    [
+      {
+        "_id": "6af30f0064ac25f33f6ec841",
+        "text": "ZEBRONICS Juke Bar 9525,Dolby Audio,Subwoofer @ ₹6,299\n\n🔗https://fkrt.site/BJeMnAc\n\n❌Regular price @ ₹11,316\n\n💡Flat ₹700 off with SBI Cc + ₹1,000 off coupon",
+        "date": "2026-11-10T12:33:01.000Z",
+        "link": "https://fkrt.site/BJeMnAc",
+        "price": 6299,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "Zebronics Juke Bar 9525",
+          "brand": "Zebronics",
+          "model": "Juke Bar 9525",
+          "productType": "soundbar",
+          "variant": [
+            "Dolby Audio",
+            "Subwoofer"
+          ]
+        },
+        "identityKey": "zebronics|juke-bar-9525|dolby-audio|subwoofer",
+        "firstSeenAt": "2026-11-10T12:33:01.000Z",
+        "lastSeenAt": "2026-11-10T12:33:01.000Z",
+        "createdAt": "2026-11-10T12:33:04.633Z"
+      },
+      {
+        "_id": "6b127afb754344579276b5bd",
+        "text": "ZEBRONICS Juke Bar 9525,Dolby Audio,Subwoofer @ ₹7,999\n\n🔗 https://fkrt.site/j7dZYxJ\n\n❌Regular price @ ₹11,316",
+        "date": "2026-12-04T08:33:54.000Z",
+        "link": "https://fkrt.site/j7dZYxJ",
+        "price": 7999,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "ZEBRONICS Juke Bar 9525,Dolby Audio,Subwoofer",
+          "brand": "Zebronics",
+          "model": "Juke Bar 9525",
+          "productType": "soundbar",
+          "variant": [
+            "Dolby Audio",
+            "Subwoofer"
+          ]
+        },
+        "identityKey": "zebronics|juke-bar-9525|dolby-audio|subwoofer",
+        "firstSeenAt": "2026-12-04T08:33:54.000Z",
+        "lastSeenAt": "2026-12-04T08:33:54.000Z",
+        "createdAt": "2026-12-04T08:34:03.932Z"
+      }
+    ],
+    [
+      {
+        "_id": "6afea59815f1620c26ba1a1a",
+        "text": "SanDisk 1 TB External Solid State Drive (SSD) @ ₹29,599\n\n🔗https://fkrt.site/WD0oGFc\n\n❌Regular price @ ₹37,099",
+        "date": "2026-11-19T07:30:30.000Z",
+        "link": "https://fkrt.site/WD0oGFc",
+        "price": 29599,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "SanDisk 1 TB External Solid State Drive",
+          "brand": "SanDisk",
+          "model": "",
+          "productType": "SSD",
+          "variant": [
+            "1 TB",
+            "External"
+          ]
+        },
+        "identityKey": "sandisk|sandisk-1-tb-external-solid-state-drive|1-tb|external",
+        "firstSeenAt": "2026-11-19T07:30:30.000Z",
+        "lastSeenAt": "2026-11-19T07:30:30.000Z",
+        "createdAt": "2026-11-19T07:30:32.828Z"
+      },
+      {
+        "_id": "6b101dc455b38f289c6c7dfa",
+        "text": "SanDisk 1 TB External Solid State Drive (SSD) @ ₹17,649\n\n🔗https://fkrt.site/uEsWYFg\n\n❌Regular price @ ₹59,000\n\n💡Flat ₹1,350 off with Punjab National Cc",
+        "date": "2026-12-02T13:31:46.000Z",
+        "link": "https://fkrt.site/uEsWYFg",
+        "price": 17649,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "SanDisk 1 TB External Solid State Drive",
+          "brand": "SanDisk",
+          "model": "",
+          "productType": "SSD",
+          "variant": [
+            "1 TB",
+            "External"
+          ]
+        },
+        "identityKey": "sandisk|sandisk-1-tb-external-solid-state-drive|1-tb|external",
+        "firstSeenAt": "2026-12-02T13:31:46.000Z",
+        "lastSeenAt": "2026-12-02T13:31:46.000Z",
+        "createdAt": "2026-12-02T13:31:48.349Z"
+      }
+    ],
+    [
+      {
+        "_id": "6afec29b15f1620c26ba1a7e",
+        "text": "Inalsa QuickCrisp7.5 ,1600W High Power Air Fryer (7.5 L) @ ₹3,499\n\n🔗https://fkrt.site/e0C7zo3\n\n❌Regular price @ ₹5,208",
+        "date": "2026-11-19T09:34:17.000Z",
+        "link": "https://fkrt.site/e0C7zo3",
+        "price": 3499,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "Inalsa QuickCrisp7.5 1600W High Power Air Fryer",
+          "brand": "Inalsa",
+          "model": "QuickCrisp7.5",
+          "productType": "air fryer",
+          "variant": [
+            "1600W",
+            "7.5 L"
+          ]
+        },
+        "identityKey": "inalsa|quickcrisp7-5|1600w|7-5-l",
+        "firstSeenAt": "2026-11-19T09:34:17.000Z",
+        "lastSeenAt": "2026-11-19T09:34:17.000Z",
+        "createdAt": "2026-11-19T09:34:19.755Z"
+      },
+      {
+        "_id": "6b043c78bfadf4a7c5d2bb93",
+        "text": "Inalsa QuickCrisp7.5 ,1600W High Power,200°C Temperature Control,7 Preset Menu Air Fryer (7.5 L)\n\nDeal ➡️ 2,807\n\n❌Regular ➡️5,500\n\n📌477 flipkart axis cc\n\n https://fkrt.site/qVtUvmX",
+        "date": "2026-11-23T13:15:33.000Z",
+        "link": "https://fkrt.site/qVtUvmX",
+        "price": 2807,
+        "amazonAsin": null,
+        "identity": {
+          "canonicalName": "Inalsa QuickCrisp7.5 Air Fryer",
+          "brand": "Inalsa",
+          "model": "QuickCrisp7.5",
+          "productType": "air fryer",
+          "variant": [
+            "1600W",
+            "7.5 L"
+          ]
+        },
+        "identityKey": "inalsa|quickcrisp7-5|1600w|7-5-l",
+        "firstSeenAt": "2026-11-23T13:15:33.000Z",
+        "lastSeenAt": "2026-11-23T13:15:33.000Z",
+        "createdAt": "2026-11-23T13:15:36.435Z"
+      }
+    ]
+  ],
+  "latestProductDate": "2026-12-05T14:33:12.000Z",
+  "methodDates": [
+    {
+      "method": "amazon-asin",
+      "first": "2026-09-28T19:40:46.000Z",
+      "last": "2026-12-05T14:33:12.000Z"
+    },
+    {
+      "method": "baseline",
+      "first": "2025-03-10T20:55:17.000Z",
+      "last": "2026-10-15T12:12:27.000Z"
+    },
+    {
+      "method": "new",
+      "first": "2026-09-29T07:51:31.000Z",
+      "last": "2026-12-05T13:33:19.000Z"
+    },
+    {
+      "method": "manual",
+      "first": "2026-05-11T12:43:00.000Z",
+      "last": "2026-11-07T09:23:07.511Z"
+    },
+    {
+      "method": "gemini-identity",
+      "first": "2026-10-06T18:44:52.000Z",
+      "last": "2026-10-28T11:59:39.000Z"
+    },
+    {
+      "method": "gemini-candidate",
+      "first": "2026-10-27T15:38:29.000Z",
+      "last": "2026-10-27T15:38:29.000Z"
+    }
+  ],
+  "sameModel": [
+    {
+      "_id": "68dec231a5b20da67abdef6a",
+      "text": "Samsung Galaxy Watch 8  (Dark Gray Strap, Small)\n\n✔️Deal Price: ₹20,749      ❌Regular price: ₹33,000\n\n11,750 off with ICICI/Axis Card\n\n📎 https://fkrt.site/l7hwuWQ",
+      "date": "2025-10-02T18:19:28.000Z",
+      "link": "https://fkrt.site/l7hwuWQ",
+      "createdAt": "2025-10-02T18:19:29.119Z",
+      "firstSeenAt": "2025-10-02T18:19:28.000Z",
+      "lastSeenAt": "2025-10-02T18:19:28.000Z",
+      "price": 20749
+    },
+    {
+      "_id": "690db62fee39b9cb52299cef",
+      "text": "Samsung Galaxy Watch 8  (Dark Gray Strap, Small)\n\n✔️Deal Price: ₹26,999     ❌Reg price: ₹32,999\n\n📎https://fkrt.site/sLTlFE9\n\n📌₹6000 Off With SBI/ICICI CC",
+      "date": "2025-11-07T09:04:46.000Z",
+      "link": "https://fkrt.site/sLTlFE9",
+      "createdAt": "2025-11-07T09:04:47.098Z",
+      "firstSeenAt": "2025-11-07T09:04:46.000Z",
+      "lastSeenAt": "2025-11-07T09:04:46.000Z",
+      "price": 26999
+    },
+    {
+      "_id": "691d6cb955aad608f3886b04",
+      "text": "Samsung Galaxy Watch 8  (Dark Gray Strap, Small)\n\n✔️Deal Price: ₹26,999     ❌Reg price: ₹32,999\n\n📎https://fkrt.site/Ozf9hoQ\n\n📌₹6000 Off With SBI/ICICI CC",
+      "date": "2025-11-19T07:07:37.000Z",
+      "link": "https://fkrt.site/Ozf9hoQ",
+      "createdAt": "2025-11-19T07:07:37.530Z",
+      "firstSeenAt": "2025-11-19T07:07:37.000Z",
+      "lastSeenAt": "2025-11-19T07:07:37.000Z",
+      "price": 26999
+    },
+    {
+      "_id": "693919643485dba89da9b70f",
+      "text": "Samsung Galaxy Watch 8  (Dark Gray Strap, Small)\n\n✔️Deal Price: ₹26,499     ❌Reg price: ₹32,999\n\n📎https://fkrt.site/8AZNlrR\n\n📌₹6500 Off With SBI CC",
+      "date": "2025-12-10T06:55:31.000Z",
+      "link": "https://fkrt.site/8AZNlrR",
+      "createdAt": "2025-12-10T06:55:32.108Z",
+      "firstSeenAt": "2025-12-10T06:55:31.000Z",
+      "lastSeenAt": "2025-12-10T06:55:31.000Z",
+      "price": 26499
+    },
+    {
+      "_id": "69ac126b7844fe20ea532f3a",
+      "text": "Samsung Galaxy Watch8 (40mm, Bluetooth)\n\n✔️ Deal Price : ₹16,249                   ❌Reg price: ₹32,999\n\n📎 https://fkrt.site/VZWSKbw\n\n📌₹2,750 Off With SBI CC\n\n📌Apply ₹6,000 Coupon",
+      "date": "2026-03-07T11:56:26.000Z",
+      "link": "https://fkrt.site/VZWSKbw",
+      "createdAt": "2026-03-07T11:56:27.417Z",
+      "firstSeenAt": "2026-03-07T11:56:26.000Z",
+      "lastSeenAt": "2026-03-07T11:56:26.000Z",
+      "price": 16249
+    },
+    {
+      "_id": "6a46befe9d4c144ad907973b",
+      "text": "Samsung Galaxy Watch 8 Classic 46mm @ 22,226\n\n🔗https://fkrt.site/GABgrx5\n\n💡Apply 9,000 Off Coupon + Flat 2,000 Off With ICICI Cc\n\n❌Regular Price @ 30K",
+      "date": "2026-07-02T19:41:49.000Z",
+      "link": "https://fkrt.site/GABgrx5",
+      "price": 30,
+      "createdAt": "2026-07-02T19:41:50.162Z",
+      "firstSeenAt": "2026-07-02T19:41:49.000Z",
+      "lastSeenAt": "2026-07-02T19:41:49.000Z"
+    },
+    {
+      "_id": "6a757de66cabea680e666d59",
+      "text": "Samsung Galaxy Watch8 @ ₹18,499\n\n🔗https://fkrt.site/R9OTxBa\n\n❌Regular price @ ₹25,999\n\n💡Flat ₹1,500 off with ICICI Cc + ₹6,000 off coupon",
+      "date": "2026-08-07T06:40:37.000Z",
+      "link": "https://fkrt.site/R9OTxBa",
+      "price": 18499,
+      "createdAt": "2026-08-07T06:40:38.534Z",
+      "firstSeenAt": "2026-08-07T06:40:37.000Z",
+      "lastSeenAt": "2026-08-07T06:40:37.000Z"
+    },
+    {
+      "_id": "6ac7c92f10dc310e6cc13fd0",
+      "text": "Samsung Galaxy Watch8 Classic (46mm Bluetooth) (Black Strap, Large) @ 22,784\n\n❌Regular 36,000\n\n📌2,000 ICICI CC 1,000 COUPON\n\nhttps://fkrt.site/xM0KWH3",
+      "date": "2026-10-08T16:47:26.000Z",
+      "link": "https://fkrt.site/xM0KWH3",
+      "price": 22784,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Samsung Galaxy Watch8 Classic 46mm Bluetooth Black Strap Large",
+        "brand": "Samsung",
+        "model": "Galaxy Watch8 Classic",
+        "productType": "smartwatch",
+        "variant": [
+          "46mm",
+          "Bluetooth",
+          "Black Strap",
+          "Large"
+        ]
+      },
+      "identityKey": "samsung|galaxy-watch8-classic|46mm|black-strap|bluetooth|large",
+      "firstSeenAt": "2026-10-08T16:47:26.000Z",
+      "lastSeenAt": "2026-10-08T16:47:26.000Z",
+      "createdAt": "2026-10-08T16:47:43.837Z"
+    },
+    {
+      "_id": "6ac7f26d10dc310e6cc148b1",
+      "text": "Samsung Galaxy Watch8 (44mm, LTE) (White Strap, Large) @ 17,959\n\n❌Regular ➡️32,833\n\n📌1500 Off With SBI CC \n\nhttps://fkrt.site/AwBDnRq",
+      "date": "2026-10-28T11:59:39.000Z",
+      "link": "https://fkrt.site/AwBDnRq",
+      "price": 17959,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Samsung Galaxy Watch8 (44mm, LTE)",
+        "brand": "Samsung",
+        "model": "Galaxy Watch8",
+        "productType": "smartwatch",
+        "variant": [
+          "44mm",
+          "LTE",
+          "White Strap",
+          "Large"
+        ]
+      },
+      "identityKey": "samsung|galaxy-watch8|44mm|large|lte|white-strap",
+      "firstSeenAt": "2026-10-08T19:43:37.000Z",
+      "lastSeenAt": "2026-10-28T11:59:39.000Z",
+      "createdAt": "2026-10-08T19:43:41.257Z"
+    },
+    {
+      "_id": "6ae0f4647f7338e6386ee926",
+      "text": "Samsung Galaxy S25 Ultra 5G (Titanium Black, 256 GB) (12 GB RAM) @ 82,159\n\n📌6,500 SBI CC EMI\n\nhttps://fkrt.site/krew4iB",
+      "date": "2026-10-28T02:00:25.000Z",
+      "link": "https://fkrt.site/krew4iB",
+      "price": 82159,
+      "amazonAsin": null,
+      "identity": {
+        "canonicalName": "Samsung Galaxy S25 Ultra 5G",
+        "brand": "Samsung",
+        "model": "Galaxy S25 Ultra",
+        "productType": "mobile phone",
+        "variant": [
+          "5G",
+          "Titanium Black",
+          "256 GB Storage",
+          "12 GB RAM"
+        ]
+      },
+      "identityKey": "samsung|galaxy-s25-ultra|12-gb-ram|256-gb-storage|5g|titanium-black",
+      "firstSeenAt": "2026-10-27T18:58:41.000Z",
+      "lastSeenAt": "2026-10-28T02:00:25.000Z",
+      "createdAt": "2026-10-27T18:58:44.214Z"
+    }
+  ]
+}
