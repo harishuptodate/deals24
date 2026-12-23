@@ -73,6 +73,7 @@ const Navbar = () => {
 	};
 
 	const accountInitial = user?.email?.charAt(0).toUpperCase() || 'U';
+	const accountLabel = user?.email || 'Account';
 
 	const renderAccountMenu = (compact = false) => (
 		<DropdownMenu>
@@ -91,7 +92,8 @@ const Navbar = () => {
 					</Avatar>
 					{!compact && (
 						<>
-							<span className="truncate">{user ? user.email : 'Account'}</span>
+							<span className="lg:hidden">{accountLabel.split('@')[0].slice(0, 3)}</span>
+							<span className="hidden truncate lg:block">{accountLabel}</span>
 							<ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
 						</>
 					)}
