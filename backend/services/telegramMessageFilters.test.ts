@@ -134,6 +134,13 @@ test('removes standalone loot and maha loot variants with adjacent emojis', (t) 
   assert.equal(replaceLinksAndText('Mahaa Loot🔥 TV'), 'TV');
 });
 
+test('strips leading emojis regardless of the first word and preserves allowed emojis later', () => {
+  const title = 'Upto 82% On House Of Pataudi Clothing';
+  assert.equal(replaceLinksAndText(`🔥${title}`), title);
+  assert.equal(replaceLinksAndText('  ✅🔥 👩🏽‍💻 ➡️ 82% Off 🔥\n💡 Details'), '82% Off 🔥\n💡 Details');
+  assert.equal(replaceLinksAndText('🔥Flat 10K Off ✅Sony TV'), 'Sony TV');
+});
+
 test('removes every emoji except the configured allowlist', () => {
   assert.equal(
     removeDisallowedEmojis('✅ 🔗 ❌ 💡 ➡️ 🔥 🤩 🚀 👌 ⚡️ 💥 1️⃣ 🇮🇳 👨‍👩‍👧'),

@@ -8,6 +8,8 @@ const MIN_AMAZON_FETCH_DELAY = 2000;
 const ALLOWED_EMOJIS = new Set(['✅', '🔗', '❌', '💡', '➡️', '🔥', '📌']);
 const EMOJI_REGEX = /(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\p{Emoji_Modifier})?)(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\p{Emoji_Modifier})?)*)/gu;
 
+const LEADING_EMOJIS_REGEX = new RegExp(String.raw`^(?:\s*${EMOJI_REGEX.source})+\s*`, 'u');
+
 export function hasAmazonLinks(text: string): boolean {
   if (!text) return false;
   const amazonRegex = /(https?:\/\/)?(www\.)?(amazon\.[a-z]{2,}|amzn\.to|link\.amazon)\/[^\s]*/gi;
@@ -246,7 +248,8 @@ export function replaceLinksAndText(text: string): string {
   }
 
   if (!promotionsRemoved) result = removePromotionalWords(result);
-  return removeDisallowedEmojis(removeLeadingFlatDiscount(result)).trim();
+  result = removeLeadingFlatDiscount(result.replace(LEADING_EMOJIS_REGEX, ''));
+  return removeDisallowedEmojis(result.replace(LEADING_EMOJIS_REGEX, '')).trim();
 }
 
 export function isRecentMessage(messageDate: number): boolean {
