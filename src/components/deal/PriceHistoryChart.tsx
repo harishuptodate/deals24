@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Skeleton } from '@/components/ui/skeleton';
+import { EnhancedSkeleton } from '@/components/ui/enhanced-skeleton';
 import {
   CartesianGrid,
   Line,
@@ -106,7 +106,7 @@ const PriceHistoryChart = ({ dealId, enabled }: PriceHistoryChartProps) => {
             <div key={label} className={`min-w-0 ${index === 0 ? 'text-left' : index === 1 ? 'text-center' : 'text-right'}`}>
               <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
               <dd className={`flex h-5 items-center ${index === 1 ? 'justify-center' : index === 2 ? 'justify-end' : ''}`}>
-                <Skeleton aria-hidden="true" className="h-3.5 w-16 max-w-full motion-reduce:animate-none" />
+                <EnhancedSkeleton variant="shimmer" aria-hidden="true" className="h-3.5 w-16 max-w-full motion-reduce:before:animate-none" />
               </dd>
             </div>
           ))}
@@ -117,19 +117,19 @@ const PriceHistoryChart = ({ dealId, enabled }: PriceHistoryChartProps) => {
         <div aria-hidden="true" className="relative h-[220px] sm:h-[230px]">
           <div className="absolute bottom-10 left-1 top-6 flex w-10 flex-col justify-between py-1">
             {[0, 1, 2, 3, 4].map((tick) => (
-              <Skeleton key={tick} className="h-2.5 w-8 motion-reduce:animate-none" />
+              <EnhancedSkeleton variant="shimmer" key={tick} className="h-2.5 w-8 motion-reduce:before:animate-none" />
             ))}
           </div>
           <div className="absolute bottom-10 left-[52px] right-[30px] top-6 flex flex-col justify-between border-b border-l border-muted">
             {[0, 1, 2, 3, 4].map((tick) => (
-              <Skeleton key={tick} className="h-px w-full motion-reduce:animate-none" />
+              <EnhancedSkeleton variant="shimmer" key={tick} className="h-px w-full motion-reduce:before:animate-none" />
             ))}
           </div>
           <div className="absolute bottom-2 left-[52px] right-[30px] flex justify-between gap-2">
             {Array.from({ length: isMobile ? 4 : 7 }, (_, tick) => (
               <div key={tick} className="flex min-w-0 flex-col items-center gap-1">
-                <Skeleton className="h-2.5 w-8 max-w-full motion-reduce:animate-none" />
-                <Skeleton className="h-2.5 w-6 max-w-full motion-reduce:animate-none" />
+                <EnhancedSkeleton variant="shimmer" className="h-2.5 w-8 max-w-full motion-reduce:before:animate-none" />
+                <EnhancedSkeleton variant="shimmer" className="h-2.5 w-6 max-w-full motion-reduce:before:animate-none" />
               </div>
             ))}
           </div>
